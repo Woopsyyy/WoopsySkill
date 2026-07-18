@@ -1,0 +1,12 @@
+{
+  "name": "ai-agent-skills",
+  "version": "1.0.0",
+  "description": "Multi-function AI agent skill repository — SecondaryBrain, CI/CD, Obsidian integration",
+  "scripts": {
+    "push": "node scripts/push.js",
+    "lint": "echo 'no linter configured yet' && exit 0",
+    "typecheck": "echo 'no typecheck configured yet' && exit 0",
+    "test": "echo 'no tests configured yet' && exit 0",
+    "setup": "node scripts/install.js"
+  }
+}
