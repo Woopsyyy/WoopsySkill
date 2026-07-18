@@ -1,0 +1,23 @@
+{
+  "name": "ai-agent-skills",
+  "version": "1.0.0",
+  "description": "Multi-function AI agent skills — SecondaryBrain vault protocol, CI/CD pipeline, auto-installer for Claude Code, opencode, Cursor, Codex, Gemini, Antigravity, Copilot, GPT",
+  "author": {
+    "name": "ai-agent-skills"
+  },
+  "repository": "https://github.com/ai-agent-skills/WoopsySkill",
+  "license": "MIT",
+  "keywords": [
+    "secondary-brain",
+    "obsidian",
+    "vault",
+    "cicd",
+    "agents",
+    "skills",
+    "claude-code",
+    "opencode",
+    "cursor",
+    "codex",
+    "gemini"
+  ]
+}

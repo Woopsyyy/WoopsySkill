@@ -1,0 +1,14 @@
+{
+  "name": "ai-agent-skills",
+  "owner": {
+    "name": "ai-agent-skills"
+  },
+  "plugins": [
+    {
+      "name": "ai-agent-skills",
+      "source": "./",
+      "description": "Multi-function AI agent skills — SecondaryBrain vault protocol, CI/CD pipeline, auto-installer",
+      "version": "1.0.0"
+    }
+  ]
+}

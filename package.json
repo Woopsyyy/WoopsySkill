@@ -1,12 +1,41 @@
 {
-  "name": "ai-agent-skills",
+  "name": "@woopsy/ai-agent-skills",
   "version": "1.0.0",
-  "description": "Multi-function AI agent skill repository — SecondaryBrain, CI/CD, Obsidian integration",
+  "description": "Multi-function AI agent skills — SecondaryBrain vault protocol, CI/CD pipeline, auto-installer for all agents",
+  "bin": {
+    "ai-agent-skills": "bin/ai-agent-skills.js"
+  },
   "scripts": {
     "push": "node scripts/push.js",
     "lint": "echo 'no linter configured yet' && exit 0",
     "typecheck": "echo 'no typecheck configured yet' && exit 0",
     "test": "echo 'no tests configured yet' && exit 0",
     "setup": "node scripts/install.js"
-  }
+  },
+  "files": [
+    "skills/",
+    "scripts/",
+    "bin/",
+    "SKILL.md",
+    "install.ps1",
+    "install.sh",
+    ".claude-plugin/"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "license": "MIT",
+  "keywords": [
+    "secondary-brain",
+    "obsidian",
+    "vault",
+    "cicd",
+    "agents",
+    "skills",
+    "claude-code",
+    "opencode",
+    "cursor",
+    "codex",
+    "gemini"
+  ]
 }
