@@ -1,17 +1,16 @@
 {
-  "name": "ai-agent-skills",
+  "name": "braindead",
   "version": "1.0.0",
-  "description": "BrainDead — SecondaryBrain vault protocol, MemoryVault Q&A, bug tracking, CI/CD pipeline, auto-installer for Claude Code, opencode, Cursor, Codex, Gemini, Antigravity, Copilot, GPT",
+  "description": "BrainDead — Knowledge Vault protocol, MemoryVault Q&A, bug tracking, auto-installer for Claude Code, opencode, Cursor, Codex, Gemini, Antigravity, Copilot, GPT",
   "author": {
     "name": "BrainDead"
   },
   "repository": "https://github.com/Woopsyyy/BrainDead",
   "license": "MIT",
   "keywords": [
-    "secondary-brain",
+    "knowledge-vault",
     "obsidian",
     "vault",
-    "cicd",
     "agents",
     "skills",
     "claude-code",

@@ -1,7 +1,7 @@
 ---
-name: ai-agent-skills
-description: "Multi-function skill repository. Slash commands: /BrainDead (full), /BrainDead vault (vault only), /BrainDead cdci (CI/CD), /BrainDead update (update skills), /BrainDead <question> (query mode)."
-argument-hint: "[/BrainDead|/BrainDead vault|/BrainDead cdci|/BrainDead update|/BrainDead <question>]"
+name: BrainDead
+description: "Multi-function skill repository. Slash commands: /BrainDead (full pipeline), /BrainDead backup (GitHub backup), /BrainDead update (update skills), /BrainDead <question> (query mode)."
+argument-hint: "[/BrainDead|/BrainDead backup|/BrainDead update|/BrainDead <question>]"
 ---
 
 # BrainDead — Master Controller
@@ -15,39 +15,28 @@ This skill dispatches to sub-skills based on the slash command used.
 Triggers EVERYTHING in sequence:
 
 ```
-1. Auto-detect vault path (Obsidian or create SecondaryBrain/)
+1. Auto-detect vault path (Obsidian or create Knowledge Vault/)
 2. Connect vault (load context, detect project, report state)
-3. Run CI/CD checks (branch check, remote check)
-4. Offer push flow if changes exist
-5. Document everything in changelog
+3. Run graphify on project (analyze codebase, understand structure)
+4. Document findings as markdown nodes inside Knowledge Vault/
+5. Create MemoryVault/ in project root for Q&A cache
+6. Offer to update project nodes based on current instruction
 ```
 
-### `/BrainDead vault` — Vault Only
+### `/BrainDead backup` — Backup to GitHub
 
-Triggers ONLY the vault feature:
-
-```
-1. Auto-detect vault path
-2. Auto-setup agent config (AGENTS.md / CLAUDE.md / etc.)
-3. Connect vault (load context, detect project, report state)
-4. Document changes in changelog
-5. Update project nodes
-```
-
-No CI/CD, no push flow. Pure project memory management.
-
-### `/BrainDead cdci` — CI/CD Pipeline
-
-Triggers CI/CD pipeline including vault + skill installation:
+Fully automated backup to a private GitHub repo:
 
 ```
-1. Update dependencies (obsidian-skills + graphify → git pull)
-2. Ensure vault is connected (install if missing)
-3. Install all skills to current agent
-4. Run CI checks (lint → typecheck → test)
-5. Offer push flow with changelog gate
-6. Block prod pushes
+1. Detect current GitHub username (gh api user --jq .login)
+2. Ensure {user}/KnowledgeGraph repo exists (create if missing)
+3. Copy Knowledge Vault/ + MemoryVault/ to temp dir
+4. Generate README.md with title/description/updated table
+5. git push to private repo
+6. Clean up temp dir
 ```
+
+No user interaction required.
 
 ### `/BrainDead update` — Update Skills
 
@@ -55,7 +44,7 @@ Pulls the latest BrainDead skills from GitHub and re-installs:
 
 ```
 1. Read repoRoot from brain-config.json
-2. git pull --ff-only
+2. git pull --ff-only from https://github.com/Woopsyyy/BrainDead/
 3. Report what changed (git log --oneline)
 4. Re-install skills to current agent
 5. Update brain-config.json
@@ -68,42 +57,38 @@ Ask any question about the current project. The agent will:
 ```
 1. Sanitize question → filename (slug)
 2. Check MemoryVault/<slug>.md → if cached, answer immediately
-3. Check SecondaryBrain for existing Q&A or related nodes
+3. Check Knowledge Vault for existing Q&A or related nodes
 4. If not found → research codebase, build comprehensive answer
 5. Store answer in MemoryVault/<slug>.md
-6. Create/update Q&A node in SecondaryBrain
+6. Create/update Q&A node in Knowledge Vault
 7. Output the answer
 ```
 
 ## Sub-Skills
 
-| Skill | argument-hint | Purpose |
-|---|---|---|
-| `secondary-brain` | `[connect\|deep\|handoff\|status\|query\|update]` | Persistent project memory via Obsidian vault |
-| `cicd` | `[pipeline\|setup\|push\|workflows]` | CI/CD pipeline with vault + skill install |
-| `obsidian-markdown` | — | Obsidian Flavored Markdown syntax |
-| `obsidian-bases` | — | Obsidian Bases (.base files) |
-| `json-canvas` | — | JSON Canvas (.canvas files) |
-| `obsidian-cli` | — | Obsidian CLI operations |
-| `defuddle` | — | Web page to clean markdown |
+| Skill | Purpose |
+|---|---|
+| `knowledge-vault` | Persistent project memory via Obsidian vault |
+| `obsidian-markdown` | Obsidian Flavored Markdown syntax |
+| `obsidian-bases` | Obsidian Bases (.base files) |
+| `json-canvas` | JSON Canvas (.canvas files) |
+| `obsidian-cli` | Obsidian CLI operations |
+| `defuddle` | Web page to clean markdown |
 
 ## Usage
 
 ```
 You: /BrainDead
-Agent: Runs full pipeline — vault context + CI/CD checks + push offer
+Agent: Runs full pipeline — vault context + knowledge graph + document findings
 
-You: /BrainDead vault
-Agent: Vault only — load context, document, update nodes
-
-You: /BrainDead cdci
-Agent: CI/CD pipeline — ensure vault + skills installed, run gates, offer push
+You: /BrainDead backup
+Agent: Auto backup to {user}/KnowledgeGraph private repo
 
 You: /BrainDead update
 Agent: Pulls latest BrainDead from GitHub, re-installs skills
 
 You: /BrainDead how many tier rank in this project?
-Agent: Checks MemoryVault/ → SecondaryBrain → researches → stores → answers
+Agent: Checks MemoryVault/ → Knowledge Vault → researches → stores → answers
 ```
 
 ## Adding a New Skill

@@ -1,6 +1,6 @@
 # Reference Architecture Protocol — "Deep Mode"
 
-This is the authoritative, full-ceremony ruleset for the SecondaryBrain. The everyday loop (read → reuse → update) lives in the `connect` command. Apply the rules below when working in **deep mode** (large refactors, new project bootstrapping, periodic graph cleanup).
+This is the authoritative, full-ceremony ruleset for the Knowledge Vault. The everyday loop (read → reuse → update) lives in the `connect` command. Apply the rules below when working in **deep mode** (large refactors, new project bootstrapping, periodic graph cleanup).
 
 ## 1. Neural Graph Model
 

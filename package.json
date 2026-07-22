@@ -1,12 +1,13 @@
 {
-  "name": "@woopsy/ai-agent-skills",
+  "name": "@woopsy/braindead",
   "version": "1.0.0",
-  "description": "BrainDead — SecondaryBrain vault protocol, MemoryVault Q&A, bug tracking, CI/CD pipeline, auto-installer for all agents",
+  "description": "BrainDead — Knowledge Vault protocol, MemoryVault Q&A, bug tracking, auto-installer for all agents",
   "bin": {
-    "ai-agent-skills": "bin/ai-agent-skills.js"
+    "braindead": "bin/braindead.js"
   },
   "scripts": {
     "push": "node scripts/push.js",
+    "backup": "node scripts/backup-knowledge-graph.js",
     "lint": "echo 'no linter configured yet' && exit 0",
     "typecheck": "echo 'no typecheck configured yet' && exit 0",
     "test": "echo 'no tests configured yet' && exit 0",
@@ -26,10 +27,9 @@
   },
   "license": "MIT",
   "keywords": [
-    "secondary-brain",
+    "knowledge-vault",
     "obsidian",
     "vault",
-    "cicd",
     "agents",
     "skills",
     "claude-code",

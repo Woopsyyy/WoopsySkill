@@ -1,6 +1,6 @@
 # Node Importance Scoring Guide
 
-Each node in the SecondaryBrain carries five scores that determine its role in the graph. Scores are 0.0–1.0 (float).
+Each node in the Knowledge Vault carries five scores that determine its role in the graph. Scores are 0.0–1.0 (float).
 
 ## Score Definitions
 

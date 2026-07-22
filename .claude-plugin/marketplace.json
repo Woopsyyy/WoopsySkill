@@ -1,13 +1,13 @@
 {
-  "name": "ai-agent-skills",
+  "name": "braindead",
   "owner": {
-    "name": "ai-agent-skills"
+    "name": "braindead"
   },
   "plugins": [
     {
-      "name": "ai-agent-skills",
+      "name": "braindead",
       "source": "./",
-      "description": "Multi-function AI agent skills — SecondaryBrain vault protocol, CI/CD pipeline, auto-installer",
+      "description": "BrainDead — Knowledge Vault protocol, MemoryVault Q&A, bug tracking, auto-installer",
       "version": "1.0.0"
     }
   ]

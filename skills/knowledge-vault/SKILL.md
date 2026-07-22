@@ -1,13 +1,12 @@
 ---
-name: secondary-brain
+name: knowledge-vault
 description: "Persistent project memory framework. Vault auto-detection, MemoryVault Q&A, bug lifecycle tracking, agent config auto-setup."
-argument-hint: "[/BrainDead vault|connect|deep|handoff|status|query|update]"
+argument-hint: "[/BrainDead vault|connect|deep|handoff|status|query|update|backup]"
 ---
 
-# SecondaryBrain — Project Memory Framework — `/BrainDead vault`
+# Knowledge Vault — Project Memory Framework — `/BrainDead`
 
-This skill handles `/BrainDead vault` — vault-only operations (project memory, changelog, documentation).
-Also responds to `/BrainDead` (part of the full pipeline — see root SKILL.md) and `/BrainDead <question>` (query mode).
+This skill handles the full BrainDead pipeline: vault operations, knowledge graph analysis, MemoryVault Q&A, bug lifecycle tracking, and agent auto-setup.
 
 Architecture: template/orchestration layer delegating to:
 
@@ -49,7 +48,7 @@ The vault path is resolved at runtime — no hard-coded paths.
 
 ### Step 1: Check cache
 
-Read `skills/secondary-brain/brain-config.json`. If `vaultPath` exists and the directory is valid, use it and skip to Step 5.
+Read `skills/knowledge-vault/brain-config.json`. If `vaultPath` exists and the directory is valid, use it and skip to Step 5.
 
 ### Step 2: Detect platform
 
@@ -69,32 +68,32 @@ Based on detected platform, check these paths (in order):
 **If WSL:**
 1. Get Windows username: `cmd.exe /c echo %USERNAME% 2>/dev/null | tr -d '\r'`
 2. Check Obsidian config: `/mnt/c/Users/{win_user}/AppData/Roaming/obsidian/vault.json`
-3. Parse vault paths from that JSON, check each for `SecondaryBrain/GLOBAL-PROJECT-MEMORY.md`
+3. Parse vault paths from that JSON, check each for `Knowledge Vault/GLOBAL-PROJECT-MEMORY.md`
 4. If not found, check default: `/mnt/c/Users/{win_user}/Documents/Obsidian Vault/`
 
 **If native Windows:**
 1. Check Obsidian config: `$env:APPDATA\obsidian\vault.json`
-2. Parse vault paths, check each for `SecondaryBrain\GLOBAL-PROJECT-MEMORY.md`
+2. Parse vault paths, check each for `Knowledge Vault\GLOBAL-PROJECT-MEMORY.md`
 3. If not found, check default: `$env:USERPROFILE\Documents\Obsidian Vault\`
 
 **If macOS:**
 1. Check Obsidian config: `~/Library/Application Support/obsidian/vault.json`
-2. Parse vault paths, check each for `SecondaryBrain/GLOBAL-PROJECT-MEMORY.md`
+2. Parse vault paths, check each for `Knowledge Vault/GLOBAL-PROJECT-MEMORY.md`
 3. If not found, check default: `~/Documents/Obsidian Vault/`
 
 **If native Linux:**
 1. Check Obsidian config: `~/.config/obsidian/vault.json`
-2. Parse vault paths, check each for `SecondaryBrain/GLOBAL-PROJECT-MEMORY.md`
+2. Parse vault paths, check each for `Knowledge Vault/GLOBAL-PROJECT-MEMORY.md`
 3. If not found, check default: `~/Documents/Obsidian Vault/`
 
 ### Step 4: Fallback — create vault
 
 If no vault found after all checks:
 
-1. Ask user: "No Obsidian vault detected. Create a SecondaryBrain vault at `{default_path}` and register it with Obsidian? [y/N]"
+1. Ask user: "No Obsidian vault detected. Create a Knowledge Vault at `{default_path}` and register it with Obsidian? [y/N]"
 2. If yes:
    - Create `{default_path}/.obsidian/` (so Obsidian recognizes it as a vault)
-   - Create `{default_path}/SecondaryBrain/`
+   - Create `{default_path}/Knowledge Vault/`
    - Scaffold `GLOBAL-PROJECT-MEMORY.md` and initial structure
    - Write resolved path to `brain-config.json`
 3. If no: abort with instructions to set up manually
@@ -103,7 +102,7 @@ If no vault found after all checks:
 
 ### Step 5: Cache
 
-Write the resolved path to `skills/secondary-brain/brain-config.json`:
+Write the resolved path to `skills/knowledge-vault/brain-config.json`:
 ```json
 {
   "vaultPath": "{resolved_path}",
@@ -112,15 +111,15 @@ Write the resolved path to `skills/secondary-brain/brain-config.json`:
 }
 ```
 
-### Step 6: Ensure SecondaryBrain directory exists
+### Step 6: Ensure Knowledge Vault directory exists
 
 ```
-{vaultPath}/SecondaryBrain/
-{vaultPath}/SecondaryBrain/GLOBAL-PROJECT-MEMORY.md
-{vaultPath}/SecondaryBrain/_Changelog/
-{vaultPath}/SecondaryBrain/_ManualPrompting/
-{vaultPath}/SecondaryBrain/_System/
-{vaultPath}/SecondaryBrain/_System/reference-architecture-protocol.md
+{vaultPath}/Knowledge Vault/
+{vaultPath}/Knowledge Vault/GLOBAL-PROJECT-MEMORY.md
+{vaultPath}/Knowledge Vault/_Changelog/
+{vaultPath}/Knowledge Vault/_ManualPrompting/
+{vaultPath}/Knowledge Vault/_System/
+{vaultPath}/Knowledge Vault/_System/reference-architecture-protocol.md
 {vaultPath}/Ai - skills/
 ```
 
@@ -140,7 +139,7 @@ _(none yet)_
 
 ## Agent Config Auto-Setup
 
-On every `/BrainDead vault` and `/BrainDead`, automatically configure the project's agent instructions so the SecondaryBrain protocol is enforced for all future sessions.
+On every `/BrainDead`, automatically configure the project's agent instructions so the Knowledge Vault protocol is enforced for all future sessions.
 
 ### Detection
 
@@ -150,19 +149,19 @@ Check which agent is running and which config files exist in the project root:
 |---|---|---|
 | opencode | `AGENTS.md` | Project root |
 | Claude Code | `CLAUDE.md` | Project root or `~/.claude/CLAUDE.md` |
-| Cursor | `.cursor/rules/secondary-brain.mdc` | Project root |
+| Cursor | `.cursor/rules/knowledge-vault.mdc` | Project root |
 | Codex | config | Agent-specific |
 | Copilot | `.github/copilot-instructions.md` | Project root |
 | Gemini | instruction file | Agent-specific |
 
 ### What to write
 
-Check if the SecondaryBrain protocol section already exists in the file. If not, **append** (never overwrite existing content):
+Check if the Knowledge Vault protocol section already exists in the file. If not, **append** (never overwrite existing content):
 
 ```markdown
-## SecondaryBrain Protocol
+## Knowledge Vault Protocol
 
-This project uses SecondaryBrain for persistent project memory.
+This project uses Knowledge Vault for persistent project memory.
 
 **Every session MUST follow these rules automatically:**
 
@@ -176,14 +175,13 @@ This project uses SecondaryBrain for persistent project memory.
 
 ### Post-Task
 5. Update `_Changelog/YYYY-MM-DD.md` with what changed and why
-6. Update project nodes in SecondaryBrain/<Project>/
+6. Update project nodes in Knowledge Vault/<Project>/
 7. Update GLOBAL-PROJECT-MEMORY.md cluster entry + timeline
 8. No undocumented features — everything goes in the vault
 
 ### Commands
 - `/BrainDead` — full pipeline
-- `/BrainDead vault` — vault only
-- `/BrainDead cdci` — CI/CD
+- `/BrainDead backup` — backup to GitHub
 - `/BrainDead update` — update BrainDead skills from GitHub
 - `/BrainDead <question>` — query mode with MemoryVault/ caching
 ```
@@ -194,13 +192,13 @@ This project uses SecondaryBrain for persistent project memory.
 
 ### Report
 
-Log what was configured: "Auto-setup: appended SecondaryBrain protocol to {config_file}"
+Log what was configured: "Auto-setup: appended Knowledge Vault protocol to {config_file}"
 
 ## How the Three Skills Work Together
 
 ```
    +-------------------------------------------------------+
-   |  secondary-brain (this skill)                         |
+   |  knowledge-vault (this skill)                         |
    |  +-- Template/framework layer                         |
    |  +-- Defines: what to document, when, where           |
    |  +-- Defines: changelog rules, node structure          |
@@ -220,7 +218,7 @@ Log what was configured: "Auto-setup: appended SecondaryBrain protocol to {confi
    |  +----------------+                                    |
    |                                                       |
    |  produces:                                            |
-   |  _Changelog/     SecondaryBrain/<Project>/ nodes      |
+   |  _Changelog/     Knowledge Vault/<Project>/ nodes     |
    |  GLOBAL-PROJECT- Ai - skills/ patterns                |
    |  MEMORY.md       MemoryVault/ (project root)          |
    +-------------------------------------------------------+
@@ -254,7 +252,7 @@ Example: `/BrainDead how many tier rank in this project?`
 ```markdown
 ---
 asked: {date}
-source: {SecondaryBrain node path}
+source: {Knowledge Vault node path}
 tags: [{tags}]
 project: {project_name}
 ---
@@ -285,7 +283,7 @@ Every change must be classified. This happens automatically during the post-task
 ### Bug Lifecycle
 
 **On discovery** (agent identifies or is told about a bug):
-1. Create `SecondaryBrain/<Project>/02-<bug-name>.md` from 02-bug-node.md template
+1. Create `Knowledge Vault/<Project>/02-<bug-name>.md` from 02-bug-node.md template
 2. Set status to `unsolved`
 3. Set `stability_score` to `0.10` (unstable, will change)
 4. Fill in: symptoms, severity, steps to reproduce
@@ -333,7 +331,7 @@ Append to today's file if it exists, create it if not.
 
 ### 2. Project cluster — Semantic record
 
-Update the relevant project's node files in `SecondaryBrain/<Project>/`. Keep GLOBAL-PROJECT-MEMORY.md cluster entry and evolution timeline current.
+Update the relevant project's node files in `Knowledge Vault/<Project>/`. Keep GLOBAL-PROJECT-MEMORY.md cluster entry and evolution timeline current.
 
 ### Change types and their vault actions
 
@@ -360,11 +358,11 @@ When a user starts a new session and invokes this skill:
    _Changelog/YYYY-MM-DD.md          -> second most recent
    ```
 5. **Detect current project** from:
-   - Current working directory name -> match against `SecondaryBrain/<Project>/` folders
+   - Current working directory name -> match against `Knowledge Vault/<Project>/` folders
    - If no match, user prompt: "Which project are you working on?"
 6. **Load only the detected project's hub node** — NOT every cluster, NOT other projects:
    ```
-   SecondaryBrain/<Project>/<hub-node>.md  -> 10-30 lines
+   Knowledge Vault/<Project>/<hub-node>.md  -> 10-30 lines
    ```
 7. **Report context**:
    ```
@@ -383,7 +381,7 @@ When a user starts a new session and invokes this skill:
 
 ## Slash Commands
 
-### `/BrainDead vault` — Vault Only
+### `/BrainDead` — Full Pipeline
 
 ```
 1. Run vault auto-detection
@@ -395,16 +393,6 @@ When a user starts a new session and invokes this skill:
 7. After task: classify changes, document in changelog + update project nodes + refresh GLOBAL + track bugs
 ```
 
-### `/BrainDead` — Full Pipeline (vault portion)
-
-When the user types `/BrainDead`, the root SKILL.md dispatches. This skill handles the vault portion:
-1. Run vault auto-detection
-2. Run agent config auto-setup
-3. Update dependencies
-4. Connect vault
-5. Document changes
-6. Return control to root for CI/CD steps
-
 ### `/BrainDead <question>` — Query Mode
 
 When the user types `/BrainDead <question>`, the root SKILL.md dispatches here:
@@ -413,36 +401,24 @@ When the user types `/BrainDead <question>`, the root SKILL.md dispatches here:
 1. Sanitize question to filename slug
 2. Check MemoryVault/<slug>.md:
    - If file exists -> read content, output answer, DONE
-3. Check SecondaryBrain/<Project>/ for matching Q&A nodes or related content:
+3. Check Knowledge Vault/<Project>/ for matching Q&A nodes or related content:
    - Search node titles for keywords
    - If found -> create MemoryVault/<slug>.md from vault data, output answer
 4. If not found in either -> research codebase:
    - Explore source files, grep for relevant patterns
    - Build comprehensive answer with full details
 5. Store answer in MemoryVault/<slug>.md (use template 04-memory-vault.md)
-6. Create SecondaryBrain/<Project>/<slug>.md Q&A node (use template 03-qa-node.md)
+6. Create Knowledge Vault/<Project>/<slug>.md Q&A node (use template 03-qa-node.md)
 7. Append to _Changelog/YYYY-MM-DD.md: "[qa] <question>"
 8. Update GLOBAL-PROJECT-MEMORY.md timeline
 9. Output answer to user
 ```
 
-MemoryVault is the fast cache. SecondaryBrain is the permanent graph record. Both are always updated.
-
-### `/BrainDead update` — Update Skills
-
-```
-1. Read brain-config.json from skills/secondary-brain/
-2. Get repoRoot — if missing, assume current directory
-3. cd {repoRoot} && git pull --ff-only
-4. Show what changed: git log --oneline -5 (before vs after)
-5. Re-run install: copy SKILL.md files to agent's skill directory
-6. Update brain-config.json with new commit hash
-7. Report: "BrainDead skills updated to commit {hash}"
-```
+MemoryVault is the fast cache. Knowledge Vault is the permanent graph record. Both are always updated.
 
 ## Commands
 
-### `connect` (default — always-on, same as /BrainDead vault)
+### `connect` (default — always-on, same as /BrainDead)
 
 **Pre-Task — before any work:**
 1. Run vault auto-detection
@@ -455,7 +431,7 @@ MemoryVault is the fast cache. SecondaryBrain is the permanent graph record. Bot
 1. Classify the change (see Change Classification table)
 2. If bug: create/update bug node (see Bug Lifecycle)
 3. Append to `_Changelog/YYYY-MM-DD.md` with what changed and why
-4. Update or add project node files under `SecondaryBrain/<Project>/` (using obsidian-skills + graphify)
+4. Update or add project node files under `Knowledge Vault/<Project>/` (using obsidian-skills + graphify)
 5. Refresh that project's cluster entry, dependency Mermaid graph, and evolution timeline in GLOBAL-PROJECT-MEMORY.md
 6. Mark superseded nodes as deprecated
 7. When logic repeats across projects, extract as `Ai - skills/<pattern>.md`
@@ -490,7 +466,7 @@ Report:
 - Detection method: cached / Obsidian config / default / created
 - WSL detection: yes/no
 - Dependencies: latest commit hashes for obsidian-skills + graphify
-- Auto-setup: which agent config files have SecondaryBrain rules
+- Auto-setup: which agent config files have Knowledge Vault rules
 - Number of project clusters + nodes
 - MemoryVault: entry count
 - Last 3 changelog entries
@@ -501,10 +477,6 @@ Report:
 ### `query` — Same as `/BrainDead <question>`
 
 Run the query protocol directly without the slash command prefix.
-
-### `update` — Same as `/BrainDead update`
-
-Run the update protocol directly without the slash command prefix.
 
 ## Core Rules
 

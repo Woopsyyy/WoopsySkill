@@ -2,17 +2,18 @@
 
 Multi-function skill repository for AI coding agents. Includes:
 
-- **SecondaryBrain** — Persistent project memory via Obsidian vault (auto-detected, WSL-aware)
+- **Knowledge Vault** — Persistent project memory via Obsidian vault (auto-detected, WSL-aware)
 - **MemoryVault** — Per-project Q&A cache in `MemoryVault/` (auto-created on query)
 - **Bug tracking** — Full bug lifecycle (unsolved → solving → solved) with vault nodes
 - **Change classification** — Auto-detect bug/feature/major/minor changes
-- **CI/CD pipeline** — Quality gates + branch enforcement + push flow
-- **Agent auto-setup** — Automatically configures `AGENTS.md`/`CLAUDE.md`/`.cursor/rules/` with SecondaryBrain protocol
+- **Agent auto-setup** — Automatically configures `AGENTS.md`/`CLAUDE.md`/`.cursor/rules/` with Knowledge Vault protocol
+- **GitHub backup** — Auto backup to private `{user}/KnowledgeGraph` repo
 
 ## Requirements
 
 - **Obsidian vault** (optional — auto-detected or created at default location)
 - **git** (for dependency updates)
+- **gh** CLI (for backup command — `gh auth login` required)
 - One of: Claude Code, opencode, Cursor, Codex, Copilot, Gemini Code Assist
 
 ## Quick Install
@@ -33,7 +34,7 @@ chmod +x install.sh
 ### What the installer does
 
 1. Detects your Obsidian vault (reads Obsidian config, checks common paths)
-2. Scaffolds `SecondaryBrain/` inside the vault with `GLOBAL-PROJECT-MEMORY.md`
+2. Scaffolds `Knowledge Vault/` inside the vault with `GLOBAL-PROJECT-MEMORY.md`
 3. Downloads dependency skills: `obsidian-skills` + `graphify`
 4. Detects installed AI agents (Claude Code, opencode, Cursor, Codex, Copilot, Gemini)
 5. Installs BrainDead skills to each detected agent
@@ -41,55 +42,32 @@ chmod +x install.sh
 
 ## Manual Install by Agent
 
-If the auto-installer doesn't support your setup, install manually:
-
 ### Claude Code
 
 ```bash
-mkdir -p ~/.claude/skills/secondary-brain
-cp -r skills/secondary-brain/* ~/.claude/skills/secondary-brain/
-```
-
-Then add to `~/.claude/settings.json`:
-```json
-{
-  "enabledPlugins": {
-    "secondary-brain@local": true,
-    "obsidian@obsidian-skills": true
-  }
-}
+mkdir -p ~/.claude/skills/knowledge-vault
+cp -r skills/knowledge-vault/* ~/.claude/skills/knowledge-vault/
 ```
 
 ### opencode
 
 ```bash
-mkdir -p ~/.config/opencode/skills/secondary-brain
-cp -r skills/secondary-brain/* ~/.config/opencode/skills/secondary-brain/
+mkdir -p ~/.config/opencode/skills/knowledge-vault
+cp -r skills/knowledge-vault/* ~/.config/opencode/skills/knowledge-vault/
 ```
-
-OpenCode auto-discovers all `SKILL.md` files under `~/.config/opencode/skills/`. No config changes needed.
 
 ### Cursor
 
 ```bash
 mkdir -p ~/.cursor/rules
-cp skills/secondary-brain/SKILL.md ~/.cursor/rules/secondary-brain.mdc
+cp skills/knowledge-vault/SKILL.md ~/.cursor/rules/knowledge-vault.mdc
 ```
-
-Or create `~/.cursor/rules/secondary-brain.mdc` with frontmatter:
-```yaml
----
-description: "SecondaryBrain — persistent project memory via Obsidian vault"
-globs: "**/*"
----
-```
-Then append the contents of `skills/secondary-brain/SKILL.md` below the frontmatter.
 
 ### Codex
 
 ```bash
-mkdir -p ~/.codex/skills/secondary-brain
-cp -r skills/secondary-brain/* ~/.codex/skills/secondary-brain/
+mkdir -p ~/.codex/skills/knowledge-vault
+cp -r skills/knowledge-vault/* ~/.codex/skills/knowledge-vault/
 ```
 
 ### GitHub Copilot
@@ -97,7 +75,7 @@ cp -r skills/secondary-brain/* ~/.codex/skills/secondary-brain/
 Add this section to `.github/copilot-instructions.md` in your repository:
 
 ```markdown
-## SecondaryBrain Protocol
+## Knowledge Vault Protocol
 Before starting any task, read `GLOBAL-PROJECT-MEMORY.md` and the relevant project cluster.
 After changes, update the project nodes and GLOBAL-PROJECT-MEMORY.md.
 Classify every change (bug/feature/major/minor) and track bugs in the vault.
@@ -107,7 +85,7 @@ Classify every change (bug/feature/major/minor) and track bugs in the vault.
 
 ```bash
 mkdir -p ~/.gemini/instruction
-cp skills/secondary-brain/SKILL.md ~/.gemini/instruction/secondary-brain.md
+cp skills/knowledge-vault/SKILL.md ~/.gemini/instruction/knowledge-vault.md
 ```
 
 ## Slash Commands
@@ -116,56 +94,31 @@ Use these in any AI agent chat after installing:
 
 | Command | What it does |
 |---|---|
-| `/BrainDead` | Full pipeline — vault context + CI/CD checks + push offer |
-| `/BrainDead vault` | Vault only — load context, document, update nodes |
-| `/BrainDead cdci` | CI/CD — ensure vault + skills installed, run gates, offer push |
+| `/BrainDead` | Full pipeline — vault context + knowledge graph + document findings |
+| `/BrainDead backup` | Auto backup Knowledge Vault + MemoryVault to private GitHub repo |
 | `/BrainDead update` | Pull latest BrainDead from GitHub, re-install skills |
-| `/BrainDead <question>` | Query mode — check MemoryVault → SecondaryBrain → research → store → answer |
+| `/BrainDead <question>` | Query mode — check MemoryVault → Knowledge Vault → research → store → answer |
 
 ### Examples
 
 ```
 /BrainDead                                    — full pipeline
-/BrainDead vault                              — vault only
-/BrainDead cdci                                — CI/CD
+/BrainDead backup                              — backup to GitHub
 /BrainDead update                              — update skills
 /BrainDead how many tier rank in this project? — query mode
 ```
-
-## Skill Commands
-
-Use `use <skill>:<command>` to invoke sub-skills directly:
-
-### secondary-brain
-
-| Command | What it does |
-|---|---|
-| `use secondary-brain:connect` | Read vault context, detect project, update nodes (same as `/BrainDead vault`) |
-| `use secondary-brain:deep` | Full ceremony — scoring, pruning, prediction, refactor |
-| `use secondary-brain:handoff` | Generate project handoff for another AI agent |
-| `use secondary-brain:status` | Check vault health — path, nodes, bugs, MemoryVault |
-| `use secondary-brain:query` | Same as `/BrainDead <question>` |
-| `use secondary-brain:update` | Same as `/BrainDead update` |
-
-### cicd
-
-| Command | What it does |
-|---|---|
-| `use cicd:pipeline` | Full CI/CD pipeline (same as `/BrainDead cdci`) |
-| `use cicd:setup` | Configure CI/CD with GitHub |
-| `use cicd:push` | Manual push with quality gates |
-| `use cicd:workflows` | View GitHub Actions anatomy |
 
 ## npm Scripts
 
 | Script | Description |
 |---|---|
-| `npm run push` | Interactive git push with CI quality gates |
+| `npm run push` | Interactive push with optional npm package publish |
+| `npm run backup` | Same as `/BrainDead backup` |
 | `npm run setup` | Run the installer |
 
 ## Features
 
-### Vault Auto-Detection
+### Knowledge Vault (Vault Auto-Detection)
 
 On every session, BrainDead automatically:
 1. Checks `brain-config.json` for cached vault path
@@ -179,10 +132,10 @@ On every session, BrainDead automatically:
 
 ### Agent Config Auto-Setup
 
-Every `/BrainDead vault` session automatically:
+Every `/BrainDead` session automatically:
 - Detects which agent is running (opencode, Claude Code, Cursor, etc.)
 - Finds the agent's config file (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules/`, etc.)
-- Appends SecondaryBrain protocol rules (never overwrites existing content)
+- Appends Knowledge Vault protocol rules (never overwrites existing content)
 - Subsequent sessions skip re-write (already configured)
 
 ### Change Classification & Bug Tracking
@@ -202,16 +155,25 @@ Bugs follow a lifecycle: **unsolved** → **solving** → **solved**, with full 
 
 Every `/BrainDead <question>` creates:
 - `MemoryVault/<slug>.md` in the project root (fast cache)
-- A Q&A node in `SecondaryBrain/<Project>/` (permanent graph record)
+- A Q&A node in `Knowledge Vault/<Project>/` (permanent graph record)
 
 Questions are cached by filename. Re-asking the same question returns the cached answer instantly.
+
+### GitHub Backup
+
+`/BrainDead backup` automatically:
+1. Detects your GitHub username via `gh` CLI
+2. Creates a private `KnowledgeGraph` repo if it doesn't exist
+3. Copies `Knowledge Vault/` + `MemoryVault/` to the repo
+4. Generates a README with a table of all projects
+5. Pushes to GitHub — zero user interaction required
 
 ## Project Structure
 
 ```
 ├── SKILL.md                              # Master skill — dispatches /BrainDead commands
 ├── skills/
-│   ├── secondary-brain/                  # Core: Obsidian vault integration
+│   ├── knowledge-vault/                  # Core: Obsidian vault integration
 │   │   ├── SKILL.md                      # Full protocol definition
 │   │   ├── brain-config.json             # Created by installer (vault path, repo root)
 │   │   ├── templates/
@@ -219,21 +181,24 @@ Questions are cached by filename. Re-asking the same question returns the cached
 │   │   │   ├── 01-feature-node.md        # Feature node
 │   │   │   ├── 02-bug-node.md            # Bug tracking node
 │   │   │   ├── 03-qa-node.md             # Q&A node
-│   │   │   └── 04-memory-vault.md        # MemoryVault file template
+│   │   │   ├── 04-memory-vault.md        # MemoryVault file template
+│   │   │   └── handoff.md                # Agent handoff template
 │   │   └── reference/
 │   │       ├── deep-mode.md              # Full ceremony pipeline
 │   │       ├── scoring-guide.md          # Node importance scoring
 │   │       ├── platform-adapters.md      # Manual install per agent
 │   │       └── mermaid-cheatsheet.md     # Mermaid diagram reference
 │   ├── obsidian/                         # Bundled from kepano/obsidian-skills
-│   └── cicd/                             # CI/CD pipeline instructions
+│   └── graphify/                         # Knowledge graph engine
 ├── scripts/
-│   └── push.js                           # npm run push — git with quality gates
+│   ├── push.js                           # npm run push — commit + optional publish
+│   └── backup-knowledge-graph.js         # Auto backup to GitHub
 ├── install.ps1                           # Windows auto-installer
 ├── install.sh                            # WSL/Linux installer
 ├── .claude-plugin/
 │   └── plugin.json                       # Plugin registry
-└── .github/workflows/                    # CI/CD pipeline definitions
+└── bin/
+    └── braindead.js                      # CLI entry point
 ```
 
 ## Updating

@@ -1,6 +1,6 @@
 # Mermaid Diagram Cheatsheet for Graph Nodes
 
-Standard patterns used across SecondaryBrain nodes.
+Standard patterns used across Knowledge Vault nodes.
 
 ## Basic Node Graph
 

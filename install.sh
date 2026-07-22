@@ -45,9 +45,9 @@ done
 if [ -z "$VAULT_PATH" ]; then
   # Check common locations
   for dir in "$HOME/Documents/Obsidian Vault" "$HOME/Obsidian" "$HOME/Documents/Vault"; do
-    if [ -f "$dir/SecondaryBrain/GLOBAL-PROJECT-MEMORY.md" ]; then
+    if [ -f "$dir/Knowledge Vault/GLOBAL-PROJECT-MEMORY.md" ]; then
       VAULT_PATH="$dir"
-      echo "  ✓ SecondaryBrain vault found at: $dir"
+      echo "  ✓ Knowledge Vault vault found at: $dir"
       break
     fi
   done
@@ -117,7 +117,7 @@ if [ -n "$VAULT_PATH" ] || [ -n "$AGENTS" ]; then
   echo ""
   echo "=== Phase 4: Install ==="
 
-  SKILL_SRC="$SCRIPT_DIR/skills/secondary-brain"
+  SKILL_SRC="$SCRIPT_DIR/skills/knowledge-vault"
 
   install_dep_skills() {
     local agent_type="$1"
@@ -132,42 +132,42 @@ if [ -n "$VAULT_PATH" ] || [ -n "$AGENTS" ]; then
   for agent in $AGENTS; do
     case "$agent" in
       claude)
-        TARGET="$HOME/.claude/skills/secondary-brain"
+        TARGET="$HOME/.claude/skills/knowledge-vault"
         mkdir -p "$TARGET/reference" "$TARGET/templates"
         cp "$SKILL_SRC/SKILL.md" "$TARGET/SKILL.md"
         cp "$SKILL_SRC/reference/"* "$TARGET/reference/" 2>/dev/null || true
         cp "$SKILL_SRC/templates/"* "$TARGET/templates/" 2>/dev/null || true
-        echo "  ✓ Installed secondary-brain to Claude Code"
+        echo "  ✓ Installed knowledge-vault to Claude Code"
 
         install_dep_skills "claude" "$HOME/.claude/skills"
 
         # Symlink for skills-manager
-        mkdir -p "$HOME/.skills-manager/skills/secondary-brain"
-        ln -sf "$TARGET/SKILL.md" "$HOME/.skills-manager/skills/secondary-brain/SKILL.md" 2>/dev/null || true
+        mkdir -p "$HOME/.skills-manager/skills/knowledge-vault"
+        ln -sf "$TARGET/SKILL.md" "$HOME/.skills-manager/skills/knowledge-vault/SKILL.md" 2>/dev/null || true
         install_dep_skills "claude" "$HOME/.skills-manager/skills"
         ;;
       opencode)
-        TARGET="$HOME/.config/opencode/skills/secondary-brain"
+        TARGET="$HOME/.config/opencode/skills/knowledge-vault"
         mkdir -p "$TARGET/reference" "$TARGET/templates"
         cp "$SKILL_SRC/SKILL.md" "$TARGET/SKILL.md"
         cp "$SKILL_SRC/reference/"* "$TARGET/reference/" 2>/dev/null || true
         cp "$SKILL_SRC/templates/"* "$TARGET/templates/" 2>/dev/null || true
-        echo "  ✓ Installed secondary-brain to opencode"
+        echo "  ✓ Installed knowledge-vault to opencode"
         install_dep_skills "opencode" "$HOME/.config/opencode/skills"
         ;;
       cursor)
         TARGET="$HOME/.cursor/rules"
         mkdir -p "$TARGET"
         CONTENT=$(cat "$SKILL_SRC/SKILL.md")
-        cat > "$TARGET/secondary-brain.mdc" << EOF
+        cat > "$TARGET/knowledge-vault.mdc" << EOF
 ---
-description: "SecondaryBrain — persistent project memory via Obsidian vault"
+description: "Knowledge Vault — persistent project memory via Obsidian vault"
 globs: "**/*"
 ---
 
 $CONTENT
 EOF
-        echo "  ✓ Installed secondary-brain to Cursor"
+        echo "  ✓ Installed knowledge-vault to Cursor"
         for dep_dir in "$SCRIPT_DIR/skills/obsidian" "$SCRIPT_DIR/skills/graphify"; do
           if [ -d "$dep_dir" ]; then
             for skill_subdir in "$dep_dir"/skills/*/; do
@@ -187,12 +187,12 @@ EOF
         done
         ;;
       codex)
-        TARGET="$HOME/.codex/skills/secondary-brain"
+        TARGET="$HOME/.codex/skills/knowledge-vault"
         mkdir -p "$TARGET/reference" "$TARGET/templates"
         cp "$SKILL_SRC/SKILL.md" "$TARGET/SKILL.md"
         cp "$SKILL_SRC/reference/"* "$TARGET/reference/" 2>/dev/null || true
         cp "$SKILL_SRC/templates/"* "$TARGET/templates/" 2>/dev/null || true
-        echo "  ✓ Installed secondary-brain to Codex"
+        echo "  ✓ Installed knowledge-vault to Codex"
         install_dep_skills "codex" "$HOME/.codex/skills"
         ;;
     esac
@@ -221,5 +221,5 @@ echo "============================================"
 echo ""
 echo "Next steps:"
 echo "  1. Restart your AI agents"
-echo "  2. Try: secondary-brain:status"
-echo "  3. Try: secondary-brain:handoff"
+echo "  2. Try: knowledge-vault:status"
+echo "  3. Try: knowledge-vault:handoff"

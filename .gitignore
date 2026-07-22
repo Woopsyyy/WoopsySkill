@@ -1,5 +1,7 @@
 node_modules/
 skills/obsidian/
 .env
-# npm publish artifacts
 *.tgz
+package-lock.json
+*.log
+/tmp/

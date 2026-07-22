@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   Detects your Obsidian vault (connect or scaffold), detects installed AI agents,
-  and installs secondary-brain + obsidian skills to each one.
+  and installs knowledge-vault + obsidian skills to each one.
 
 .PARAMETER VaultPath
   Explicit path to your Obsidian vault (skips auto-detection).
@@ -63,15 +63,15 @@ function Find-OrCreateVault {
       if ($config.vaults) {
         foreach ($entry in $config.vaults.PSObject.Properties) {
           $vp = $entry.Value.path
-          if (Test-Path (Join-Path $vp "SecondaryBrain\GLOBAL-PROJECT-MEMORY.md")) {
-            Write-OK "SecondaryBrain vault found at: $vp"
+          if (Test-Path (Join-Path $vp "Knowledge Vault\GLOBAL-PROJECT-MEMORY.md")) {
+            Write-OK "Knowledge Vault vault found at: $vp"
             return $vp
           }
         }
         foreach ($entry in $config.vaults.PSObject.Properties) {
           $vp = $entry.Value.path
           if (Test-Path $vp) {
-            Write-Warn "No SecondaryBrain in '$vp' - will scaffold"
+            Write-Warn "No Knowledge Vault in '$vp' - will scaffold"
             return $vp
           }
         }
@@ -88,8 +88,8 @@ function Find-OrCreateVault {
     "$env:USERPROFILE\Documents\Vault"
   )
   foreach ($cp in $commonPaths) {
-    if (Test-Path (Join-Path $cp "SecondaryBrain\GLOBAL-PROJECT-MEMORY.md")) {
-      Write-OK "SecondaryBrain vault found at: $cp"
+    if (Test-Path (Join-Path $cp "Knowledge Vault\GLOBAL-PROJECT-MEMORY.md")) {
+      Write-OK "Knowledge Vault vault found at: $cp"
       return $cp
     }
   }
@@ -110,12 +110,12 @@ function Find-OrCreateVault {
 function Scaffold-Vault {
   param([string]$VaultRoot)
 
-  $sbDir = Join-Path $VaultRoot "SecondaryBrain"
+  $sbDir = Join-Path $VaultRoot "Knowledge Vault"
   $sysDir = Join-Path $sbDir "_System"
   $mpDir = Join-Path $sbDir "_ManualPrompting"
 
   if (Test-Path $sbDir) {
-    Write-OK "SecondaryBrain directory already exists"
+    Write-OK "Knowledge Vault directory already exists"
     return
   }
 
@@ -131,7 +131,7 @@ function Scaffold-Vault {
   $globalLines = @(
     "# GLOBAL PROJECT MEMORY",
     "",
-    "Global source of truth and index for the SecondaryBrain.",
+    "Global source of truth and index for the Knowledge Vault.",
     "",
     "## Project clusters",
     "",
@@ -150,14 +150,14 @@ function Scaffold-Vault {
   $refLines = @(
     '# Reference Architecture Protocol - "Deep Mode"',
     "",
-    "The full-ceremony ruleset for the SecondaryBrain.",
+    "The full-ceremony ruleset for the Knowledge Vault.",
     "Apply these rules when explicitly working in **deep mode**.",
     "",
-    "See skills/secondary-brain/reference/deep-mode.md in the skill repository."
+    "See skills/knowledge-vault/reference/deep-mode.md in the skill repository."
   )
   Set-Content -Path (Join-Path $sysDir "reference-architecture-protocol.md") -Value ($refLines -join "`r`n")
 
-  Write-OK "SecondaryBrain vault scaffolded at: $sbDir"
+  Write-OK "Knowledge Vault vault scaffolded at: $sbDir"
 }
 
 # --- Detect AI agents ---
@@ -192,30 +192,30 @@ function Install-ToAgent {
     [string]$VaultRoot
   )
 
-  $skillContent = Get-Content (Join-Path $RepoRoot "skills\secondary-brain\SKILL.md") -Raw
+  $skillContent = Get-Content (Join-Path $RepoRoot "skills\knowledge-vault\SKILL.md") -Raw
 
   if ($DryRun) {
-    Write-Info "[DRY-RUN] Would install secondary-brain to $AgentName ($AgentType)"
+    Write-Info "[DRY-RUN] Would install knowledge-vault to $AgentName ($AgentType)"
     return
   }
 
   switch ($AgentType) {
     "claude" {
       $targets = @(
-        "$env:USERPROFILE\.skills-manager\skills\secondary-brain"
-        "$env:USERPROFILE\.claude\skills\secondary-brain"
+        "$env:USERPROFILE\.skills-manager\skills\knowledge-vault"
+        "$env:USERPROFILE\.claude\skills\knowledge-vault"
       )
       foreach ($t in $targets) {
         New-Item -ItemType Directory -Path $t -Force | Out-Null
         Set-Content -Path (Join-Path $t "SKILL.md") -Value $skillContent
-        if (Test-Path "$RepoRoot\skills\secondary-brain\reference") {
-          Copy-Item "$RepoRoot\skills\secondary-brain\reference\*" "$t\reference\" -Recurse -Force
+        if (Test-Path "$RepoRoot\skills\knowledge-vault\reference") {
+          Copy-Item "$RepoRoot\skills\knowledge-vault\reference\*" "$t\reference\" -Recurse -Force
         }
-        if (Test-Path "$RepoRoot\skills\secondary-brain\templates") {
-          Copy-Item "$RepoRoot\skills\secondary-brain\templates\*" "$t\templates\" -Recurse -Force
+        if (Test-Path "$RepoRoot\skills\knowledge-vault\templates") {
+          Copy-Item "$RepoRoot\skills\knowledge-vault\templates\*" "$t\templates\" -Recurse -Force
         }
       }
-      Write-OK "Installed secondary-brain to Claude Code"
+      Write-OK "Installed knowledge-vault to Claude Code"
 
       $settingsPath = "$env:USERPROFILE\.claude\settings.json"
       if (Test-Path $settingsPath) {
@@ -224,67 +224,67 @@ function Install-ToAgent {
           if (-not $settings.enabledPlugins) {
             $settings | Add-Member -NotePropertyName "enabledPlugins" -NotePropertyValue @{}
           }
-          $settings.enabledPlugins | Add-Member -NotePropertyName "secondary-brain@local" -NotePropertyValue $true -Force
+          $settings.enabledPlugins | Add-Member -NotePropertyName "knowledge-vault@local" -NotePropertyValue $true -Force
           $settings | ConvertTo-Json -Depth 10 | Set-Content $settingsPath -Force
-          Write-OK "Registered secondary-brain in Claude Code settings"
+          Write-OK "Registered knowledge-vault in Claude Code settings"
         } catch {
           Write-Warn "Could not update Claude Code settings: $_"
         }
       }
     }
     "opencode" {
-      $target = "$env:USERPROFILE\.config\opencode\skills\secondary-brain"
+      $target = "$env:USERPROFILE\.config\opencode\skills\knowledge-vault"
       New-Item -ItemType Directory -Path $target -Force | Out-Null
       New-Item -ItemType Directory -Path "$target\reference" -Force | Out-Null
       New-Item -ItemType Directory -Path "$target\templates" -Force | Out-Null
       Set-Content -Path (Join-Path $target "SKILL.md") -Value $skillContent
-      if (Test-Path "$RepoRoot\skills\secondary-brain\reference") {
-        Copy-Item "$RepoRoot\skills\secondary-brain\reference\*" "$target\reference\" -Force
+      if (Test-Path "$RepoRoot\skills\knowledge-vault\reference") {
+        Copy-Item "$RepoRoot\skills\knowledge-vault\reference\*" "$target\reference\" -Force
       }
-      if (Test-Path "$RepoRoot\skills\secondary-brain\templates") {
-        Copy-Item "$RepoRoot\skills\secondary-brain\templates\*" "$target\templates\" -Force
+      if (Test-Path "$RepoRoot\skills\knowledge-vault\templates") {
+        Copy-Item "$RepoRoot\skills\knowledge-vault\templates\*" "$target\templates\" -Force
       }
-      Write-OK "Installed secondary-brain to opencode"
+      Write-OK "Installed knowledge-vault to opencode"
     }
     "cursor" {
       $targetDir = "$env:USERPROFILE\.cursor\rules"
       New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
       $mdcLines = @(
         "---"
-        'description: "SecondaryBrain - persistent project memory via Obsidian vault"'
+        'description: "Knowledge Vault - persistent project memory via Obsidian vault"'
         'globs: "**/*"'
         "---"
         ""
         $skillContent
       )
-      Set-Content -Path (Join-Path $targetDir "secondary-brain.mdc") -Value ($mdcLines -join "`r`n")
-      Write-OK "Installed secondary-brain to Cursor"
+      Set-Content -Path (Join-Path $targetDir "knowledge-vault.mdc") -Value ($mdcLines -join "`r`n")
+      Write-OK "Installed knowledge-vault to Cursor"
     }
     "codex" {
-      $target = "$env:USERPROFILE\.codex\skills\secondary-brain"
+      $target = "$env:USERPROFILE\.codex\skills\knowledge-vault"
       New-Item -ItemType Directory -Path $target -Force | Out-Null
       New-Item -ItemType Directory -Path "$target\reference" -Force | Out-Null
       New-Item -ItemType Directory -Path "$target\templates" -Force | Out-Null
       Set-Content -Path (Join-Path $target "SKILL.md") -Value $skillContent
-      if (Test-Path "$RepoRoot\skills\secondary-brain\reference") {
-        Copy-Item "$RepoRoot\skills\secondary-brain\reference\*" "$target\reference\" -Force
+      if (Test-Path "$RepoRoot\skills\knowledge-vault\reference") {
+        Copy-Item "$RepoRoot\skills\knowledge-vault\reference\*" "$target\reference\" -Force
       }
-      if (Test-Path "$RepoRoot\skills\secondary-brain\templates") {
-        Copy-Item "$RepoRoot\skills\secondary-brain\templates\*" "$target\templates\" -Force
+      if (Test-Path "$RepoRoot\skills\knowledge-vault\templates") {
+        Copy-Item "$RepoRoot\skills\knowledge-vault\templates\*" "$target\templates\" -Force
       }
-      Write-OK "Installed secondary-brain to Codex"
+      Write-OK "Installed knowledge-vault to Codex"
     }
     "gemini" {
       $targetDir = "$env:USERPROFILE\.gemini\instructions"
       New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
-      Set-Content -Path (Join-Path $targetDir "secondary-brain.md") -Value $skillContent
-      Write-OK "Installed secondary-brain to Gemini Code Assist"
+      Set-Content -Path (Join-Path $targetDir "knowledge-vault.md") -Value $skillContent
+      Write-OK "Installed knowledge-vault to Gemini Code Assist"
     }
     "antigravity" {
-      $target = "$env:LOCALAPPDATA\antigravity\skills\secondary-brain"
+      $target = "$env:LOCALAPPDATA\antigravity\skills\knowledge-vault"
       New-Item -ItemType Directory -Path $target -Force | Out-Null
       Set-Content -Path (Join-Path $target "SKILL.md") -Value $skillContent
-      Write-OK "Installed secondary-brain to Antigravity"
+      Write-OK "Installed knowledge-vault to Antigravity"
     }
     "copilot" {
       $target = "$env:USERPROFILE\.github\copilot-instructions.md"
@@ -292,18 +292,18 @@ function Install-ToAgent {
       if (Test-Path $target) { $existing = Get-Content $target -Raw }
       $copilotLines = @(
         ""
-        "## SecondaryBrain Protocol"
+        "## Knowledge Vault Protocol"
         ""
         "Before any task, read GLOBAL-PROJECT-MEMORY.md and the relevant project cluster."
         "After changes, update project nodes and GLOBAL-PROJECT-MEMORY.md."
         "Reuse patterns from Ai - skills/ when possible."
       )
       $copilotSection = $copilotLines -join "`r`n"
-      if ($existing -notmatch "SecondaryBrain") {
+      if ($existing -notmatch "Knowledge Vault") {
         Add-Content $target -Value $copilotSection
-        Write-OK "Appended SecondaryBrain instructions to GitHub Copilot"
+        Write-OK "Appended Knowledge Vault instructions to GitHub Copilot"
       } else {
-        Write-Info "GitHub Copilot already has SecondaryBrain instructions"
+        Write-Info "GitHub Copilot already has Knowledge Vault instructions"
       }
     }
   }
@@ -388,7 +388,7 @@ function Write-Config {
     installedAt = (Get-Date -Format "o")
   }
 
-  $configPath = Join-Path $RepoRoot "skills\secondary-brain\brain-config.json"
+  $configPath = Join-Path $RepoRoot "skills\knowledge-vault\brain-config.json"
   if ($DryRun) {
     Write-Info "[DRY-RUN] Would write config to: $configPath"
     return
@@ -399,7 +399,7 @@ function Write-Config {
 
 # ==================== MAIN ====================
 Write-Host "============================================" -ForegroundColor Cyan
-Write-Host "   AI Agent Skills - Auto Installer" -ForegroundColor Cyan
+Write-Host "   BrainDead — Auto Installer" -ForegroundColor Cyan
 Write-Host "============================================" -ForegroundColor Cyan
 
 # Phase 1: Vault
@@ -407,11 +407,11 @@ Write-Step "Phase 1: Vault Detection"
 $vaultRoot = Find-OrCreateVault -ExplicitPath $VaultPath
 Write-Host "  Vault: $vaultRoot" -ForegroundColor White
 
-if (-not (Test-Path (Join-Path $vaultRoot "SecondaryBrain\GLOBAL-PROJECT-MEMORY.md"))) {
-  Write-Step "Phase 1b: Scaffolding SecondaryBrain"
+if (-not (Test-Path (Join-Path $vaultRoot "Knowledge Vault\GLOBAL-PROJECT-MEMORY.md"))) {
+  Write-Step "Phase 1b: Scaffolding Knowledge Vault"
   Scaffold-Vault -VaultRoot $vaultRoot
 } else {
-  Write-OK "SecondaryBrain already initialized"
+  Write-OK "Knowledge Vault already initialized"
 }
 
 # Phase 2: Download dependencies
@@ -456,8 +456,8 @@ if ($DryRun) {
 Write-Host "============================================" -ForegroundColor Cyan
 Write-Host ""
 Write-Host "Next steps:"
-Write-Host "  1. Open your AI agent and try: secondary-brain:status"
-Write-Host "  2. Or use: secondary-brain:handoff to generate a project handoff"
+Write-Host "  1. Open your AI agent and try: knowledge-vault:status"
+Write-Host "  2. Or use: knowledge-vault:handoff to generate a project handoff"
 if ($agents.Count -gt 0) {
   Write-Host "  3. Restart your AI agents to load the new skills"
 }

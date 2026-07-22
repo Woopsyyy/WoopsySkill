@@ -1,187 +1,97 @@
 const { execSync } = require('child_process');
 const readline = require('readline');
+const fs = require('fs');
 const path = require('path');
 
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-
 const ask = (q) => new Promise((r) => rl.question(q, r));
-const run = (cmd, opts = {}) => {
+
+const run = (cmd) => {
   try {
-    const out = execSync(cmd, { encoding: 'utf-8', stdio: ['pipe', 'pipe', 'pipe'], ...opts });
-    return { ok: true, out: out.trim() };
+    return { ok: true, out: execSync(cmd, { encoding: 'utf-8', stdio: ['pipe', 'pipe', 'pipe'] }).trim() };
   } catch (e) {
     return { ok: false, out: (e.stderr || e.message || '').trim() };
   }
 };
-const npmScriptExists = (name) => {
-  const { ok, out } = run(`npm run ${name} --dry-run 2>&1 || true`);
-  return ok && !out.includes('missing script');
-};
+
+function bumpPatch(version) {
+  const parts = version.split('.');
+  parts[2] = String(parseInt(parts[2], 10) + 1);
+  return parts.join('.');
+}
 
 async function main() {
-  // --- 1. OS detection ---
-  const isWSL = run('uname -r').out.toLowerCase().includes('microsoft') ||
-                process.env.WSLENV !== undefined;
-  console.log(isWSL ? '🌐 Environment: WSL' : '🖥  Environment: Windows');
+  const ROOT = path.resolve(__dirname, '..');
+  const pkgPath = path.join(ROOT, 'package.json');
 
-  // --- 2. Check dev branch exists ---
-  console.log('\n📋 Checking branches...');
-  const branches = run('git branch -a').out;
-  const hasDev = /\bdev\b/.test(branches);
-  if (!hasDev) {
-    console.log('  ✗ No "dev" branch found. Create it: git checkout -b dev');
-    process.exit(1);
-  }
-  console.log('  ✓ dev branch exists');
-
-  // --- 3. Check current branch ---
-  const { ok: brOk, out: branch } = run('git rev-parse --abbrev-ref HEAD');
-  if (!brOk) { console.log('  ✗ Not a git repository'); process.exit(1); }
-  console.log(`  Current branch: ${branch}`);
-
-  if (branch === 'prod' || branch === 'main') {
-    const ans = await ask('  ⛔ PUSHING TO PROD IS BLOCKED. Switch to dev? [Y/n] ');
-    if (ans.toLowerCase() === 'n' || ans.toLowerCase() === 'no') {
-      console.log('  Aborted.');
-      process.exit(1);
-    }
-    // Stash if dirty then switch
-    const status = run('git status --porcelain');
-    if (status.out) {
-      run('git stash push -m "auto-stash before dev switch"');
-      run('git switch dev');
-      console.log('  ✓ Stashed changes, switched to dev');
-    } else {
-      run('git switch dev');
-      console.log('  ✓ Switched to dev');
-    }
-  } else if (branch !== 'dev') {
-    const ans = await ask(`  ⚠️  On "${branch}", not dev. Switch to dev? [Y/n] `);
-    if (ans.toLowerCase() !== 'n' && ans.toLowerCase() !== 'no') {
-      const st = run('git status --porcelain');
-      if (st.out) {
-        run('git stash push -m "auto-stash before dev switch"');
-        run('git switch dev');
-        console.log('  ✓ Stashed changes, switched to dev');
-      } else {
-        run('git switch dev');
-        console.log('  ✓ Switched to dev');
-      }
-    }
-  } else {
-    console.log('  ✓ On dev branch');
-  }
-
-  // Re-read branch after potential switch
-  const finalBranch = run('git rev-parse --abbrev-ref HEAD').out;
-
-  // --- 4. Check remote ---
-  console.log('\n📡 Checking remote...');
-  const { ok: hasRemote, out: remoteUrl } = run('git remote get-url origin');
-  if (!hasRemote) {
-    console.log('  ⚠️  No remote repository configured.');
-    console.log('  Set one up: git remote add origin <url>');
-    process.exit(1);
-  }
-  const displayUrl = remoteUrl.replace(/^git@(.+):(.+)$/, 'https://$1/$2');
-  console.log(`  → Push target: ${displayUrl}`);
-
-  // --- 5. CI Checks ---
-  console.log('\n🔬 Running pre-push checks...');
-  let allPassed = true;
-
-  const checks = [
-    { name: 'Lint', script: 'lint' },
-    { name: 'Type Check', script: 'typecheck' },
-    { name: 'Test', script: 'test' },
-  ];
-
-  for (const check of checks) {
-    if (npmScriptExists(check.script)) {
-      process.stdout.write(`  ${check.name}...`);
-      const result = run(`npm run ${check.script}`);
-      if (result.ok) {
-        console.log(' ✓');
-      } else {
-        console.log(' ✗');
-        console.log(`    ${result.out.split('\n').slice(0, 5).join('\n    ')}`);
-        allPassed = false;
-      }
-    } else {
-      console.log(`  ${check.name}... ⏭  (not configured)`);
-    }
-  }
-
-  if (!allPassed) {
-    console.log('\n  ✗ Pre-push checks failed. Fix errors before pushing.');
-    process.exit(1);
-  }
-  console.log('  ✓ All checks passed');
-
-  // --- 6. Check for changes ---
-  console.log('\n📝 Checking working tree...');
+  // --- 1. Check for changes ---
+  console.log('Checking working tree...');
   const statusOut = run('git status --porcelain').out;
-  let forceEmpty = false;
-
   if (!statusOut) {
-    const ans = await ask('  ℹ️  No changes to commit. Force empty commit? [y/N] ');
+    const ans = await ask('No changes to commit. Force empty commit? [y/N] ');
     if (ans.toLowerCase() !== 'y' && ans.toLowerCase() !== 'yes') {
-      console.log('  Aborted.');
-      process.exit(1);
+      console.log('Aborted.');
+      process.exit(0);
     }
-    forceEmpty = true;
   } else {
     console.log(`  ${statusOut.split('\n').length} file(s) changed`);
   }
 
-  // --- 7. Changelog prompt ---
-  console.log('\n📖 SecondaryBrain changelog check...');
-  const vaultHint = process.env.VAULT_PATH || '';
-  if (vaultHint) {
-    console.log(`  Vault: ${vaultHint}`);
-  }
-  const changelogAns = await ask('  Did you update the changelog (_Changelog/YYYY-MM-DD.md)? [y/N] ');
-  if (changelogAns.toLowerCase() !== 'y' && changelogAns.toLowerCase() !== 'yes') {
-    console.log('  ✗ Please update the changelog first.');
-    console.log('    Document what changed and why in _Changelog/YYYY-MM-DD.md');
-    process.exit(1);
-  }
-  console.log('  ✓ Changelog confirmed');
-
-  // --- 8. Commit message ---
-  const msg = await ask('\n✏️  Commit message: ');
+  // --- 2. Commit message ---
+  const msg = await ask('Commit message: ');
   if (!msg.trim()) {
-    console.log('  ✗ Commit message required');
+    console.log('Commit message required');
     process.exit(1);
   }
 
-  // --- 9. Commit and push ---
-  console.log('\n🚀 Pushing...');
+  // --- 3. Git add + commit ---
+  console.log('\nCommitting...');
   run('git add -A');
-
-  const commitCmd = forceEmpty
-    ? `git commit --allow-empty -m "${msg.replace(/"/g, '\\"')}"`
-    : `git commit -m "${msg.replace(/"/g, '\\"')}"`;
-  const commitResult = run(commitCmd);
-
+  const commitResult = run(`git commit -m "${msg.replace(/"/g, '\\"')}"`);
   if (!commitResult.ok) {
-    console.log(`  ✗ Commit failed:\n    ${commitResult.out}`);
+    console.log(`  Commit failed: ${commitResult.out}`);
     process.exit(1);
   }
-  console.log('  ✓ Committed');
+  console.log('  Committed');
 
-  const pushResult = run(`git push origin ${finalBranch}`);
-  if (pushResult.ok) {
-    console.log(`  ✓ Pushed to ${finalBranch}`);
-    console.log(`  → ${displayUrl}`);
-  } else {
-    console.log(`  ✗ Push failed:\n    ${pushResult.out}`);
-    console.log('  Check:');
-    console.log('    - Remote URL correct?');
-    console.log('    - You have push access?');
-    console.log('    - Branch protection rules?');
+  // --- 4. Push ---
+  console.log('\nPushing...');
+  const branch = run('git rev-parse --abbrev-ref HEAD').out;
+  const pushResult = run(`git push origin ${branch}`);
+  if (!pushResult.ok) {
+    console.log(`  Push failed: ${pushResult.out}`);
     process.exit(1);
   }
+  console.log(`  Pushed to ${branch}`);
+
+  // --- 5. Update npm package? ---
+  const updatePkg = await ask('\nUpdate npm package? [Y/n] ');
+  if (updatePkg.toLowerCase() === 'n' || updatePkg.toLowerCase() === 'no') {
+    console.log('Done. Code pushed without package update.');
+    rl.close();
+    return;
+  }
+
+  // --- 6. Bump version + publish ---
+  console.log('\nBumping patch version...');
+  const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8'));
+  const oldVersion = pkg.version;
+  const newVersion = bumpPatch(oldVersion);
+  pkg.version = newVersion;
+  fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n');
+  console.log(`  ${oldVersion} -> ${newVersion}`);
+
+  run('git add package.json');
+  run(`git commit -m "chore: v${newVersion}"`);
+  run(`git push origin ${branch}`);
+
+  console.log('\nPublishing to npm...');
+  const publishResult = run('npm publish');
+  if (!publishResult.ok) {
+    console.log(`  Publish failed: ${publishResult.out}`);
+    process.exit(1);
+  }
+  console.log(`  Published @woopsy/braindead@${newVersion}`);
 
   rl.close();
 }

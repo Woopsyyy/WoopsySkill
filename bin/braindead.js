@@ -16,14 +16,15 @@ function run(cmd) {
 const COMMANDS = {
   help() {
     console.log(`
-  ai-agent-skills — Multi-function AI agent skill repository
+  BrainDead — AI Agent Skills
 
   USAGE
-    npx @woopsy/ai-agent-skills <command>
+    npx @woopsy/braindead <command>
 
   COMMANDS
     install       Install skills to all detected agents
     vault         Connect or scaffold an Obsidian vault
+    backup        Backup Knowledge Vault to GitHub
     help          Show this help
 
   ALSO
@@ -32,7 +33,7 @@ const COMMANDS = {
   },
 
   install() {
-    console.log('Installing AI Agent Skills...\n');
+    console.log('Installing BrainDead skills...\n');
     require(path.join(ROOT, 'scripts', 'install.js'));
   },
 
@@ -48,6 +49,10 @@ const COMMANDS = {
     } else {
       console.log('No installer found for this platform.');
     }
+  },
+
+  backup() {
+    require(path.join(ROOT, 'scripts', 'backup-knowledge-graph.js'));
   }
 };
 

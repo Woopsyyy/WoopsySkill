@@ -14,8 +14,8 @@
 {{SUMMARY}}
 
 ### Current architecture (hub nodes)
-- `SecondaryBrain/{{PROJECT}}/00-overview.md` — overview
-- `SecondaryBrain/{{PROJECT}}/02-architecture.md` — architecture
+- `Knowledge Vault/{{PROJECT}}/00-overview.md` — overview
+- `Knowledge Vault/{{PROJECT}}/02-architecture.md` — architecture
 - {{ADDITIONAL_HUBS}}
 
 ### Tech stack
@@ -39,7 +39,7 @@
 
 ### Where to read first
 1. `GLOBAL-PROJECT-MEMORY.md` → find the `{{CLUSTER_ID}}` cluster
-2. `SecondaryBrain/{{PROJECT}}/00-overview.md`
+2. `Knowledge Vault/{{PROJECT}}/00-overview.md`
 3. {{ADDITIONAL_READING}}
 
 ---
