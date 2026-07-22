@@ -27,7 +27,7 @@ const COMMANDS = {
     help          Show this help
 
   ALSO
-    npx skills add https://github.com/<your>/WoopsySkill
+    npx skills add https://github.com/Woopsyyy/BrainDead
 `);
   },
 

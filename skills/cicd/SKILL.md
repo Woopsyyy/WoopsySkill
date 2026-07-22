@@ -4,11 +4,11 @@ description: "CI/CD pipeline: ensures vault + skills installed, runs quality gat
 argument-hint: "[pipeline|setup|push|workflows]"
 ---
 
-# CI/CD Pipeline — `/woopsy cdci`
+# CI/CD Pipeline — `/BrainDead cdci`
 
 Full automation pipeline. Ensures infrastructure is in place before any code goes out.
 
-## `pipeline` — Full Pipeline (default for /woopsy cdci)
+## `pipeline` — Full Pipeline (default for /BrainDead cdci)
 
 Execute in order:
 
@@ -27,11 +27,9 @@ git clone --depth 1 https://github.com/Graphify-Labs/graphify.git skills/graphif
 
 ### Step 2: Ensure Vault Connected
 
-Check `brain-config.json` exists at `skills/secondary-brain/brain-config.json`.
+Run vault auto-detection (see secondary-brain SKILL.md — Vault Auto-Detection section).
 
-If missing → run `install.ps1` (Windows) or `install.sh` (WSL/Linux) to:
-- Detect or scaffold SecondaryBrain vault
-- Install all skills to current agent
+Check `brain-config.json` exists at `skills/secondary-brain/brain-config.json`. If missing or invalid, run the detection flow.
 
 Report vault status.
 
@@ -48,20 +46,20 @@ For each missing skill, copy the SKILL.md directory into the agent's skill direc
 
 ```
 git branch -a | grep dev
-  → if missing: "Create dev branch first: git checkout -b dev" → abort
+  -> if missing: "Create dev branch first: git checkout -b dev" -> abort
 
 git rev-parse --abbrev-ref HEAD
-  → if "prod"/"main": BLOCK → "Switch to dev? [Y/n]"
-  → if "dev": continue
-  → if other: warn → "Continue on current branch? [Y/n]"
+  -> if "prod"/"main": BLOCK -> "Switch to dev? [Y/n]"
+  -> if "dev": continue
+  -> if other: warn -> "Continue on current branch? [Y/n]"
 ```
 
 ### Step 5: Remote Check
 
 ```
 git remote get-url origin
-  → if missing: "No remote configured. Set one up." → abort
-  → show target URL
+  -> if missing: "No remote configured. Set one up." -> abort
+  -> show target URL
 ```
 
 ### Step 6: Quality Gates
@@ -70,29 +68,29 @@ git remote get-url origin
 npm run lint          (skip if not configured)
 npm run typecheck     (skip if not configured)
 npm test              (skip if not configured)
-  → any failure: block → "Fix errors before pushing"
+  -> any failure: block -> "Fix errors before pushing"
 ```
 
 ### Step 7: Changelog Gate
 
 ```
 Ask: "Did you update _Changelog/YYYY-MM-DD.md?"
-  → No: "Update it first. Document what changed and why." → abort
-  → Yes: continue
+  -> No: "Update it first. Document what changed and why." -> abort
+  -> Yes: continue
 ```
 
 ### Step 8: Push Flow
 
 ```
 Check git status --porcelain
-  → clean: "Force empty commit? [y/N]"
-  → dirty: show changed file count
+  -> clean: "Force empty commit? [y/N]"
+  -> dirty: show changed file count
 
 Prompt: "Commit message: "
-  → empty: abort
-  → filled: git add -A && git commit -m "<msg>" && git push origin <branch>
+  -> empty: abort
+  -> filled: git add -A && git commit -m "<msg>" && git push origin <branch>
 
-On success: "✓ Pushed to <branch> → <remote-url>"
+On success: "✓ Pushed to <branch> -> <remote-url>"
 On fail: show error with troubleshooting steps
 ```
 
@@ -124,9 +122,9 @@ Same as steps 4-8 of the pipeline above. Skips dependency check, vault check, an
 ## Branch Strategy
 
 ```
-dev  ← active development (push here)
-  ↓
-prod ← production releases (merge from dev only)
+dev  <- active development (push here)
+  |
+prod <- production releases (merge from dev only)
 ```
 
 - NEVER push directly to `prod` or `main`

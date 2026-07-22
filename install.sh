@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# AI Agent Skills — WSL/Linux Installer
+# BrainDead — WSL/Linux Installer
 # Detects vault + agents and installs skills.
 # Falls back to install.ps1 via PowerShell if on Windows.
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 echo "============================================"
-echo "   AI Agent Skills — Installer"
+echo "   BrainDead — Installer"
 echo "============================================"
 
 # Detect environment
@@ -23,7 +23,7 @@ fi
 # On WSL, prefer the PowerShell installer if available
 if $IS_WSL && command -v powershell.exe &>/dev/null; then
   echo ""
-  echo "→ WSL detected with PowerShell available."
+  echo "  WSL detected with PowerShell available."
   echo "  The Windows installer can detect Windows-side agents."
 
   WIN_SCRIPT=$(wslpath -m "$SCRIPT_DIR/install.ps1" 2>/dev/null || echo "$SCRIPT_DIR/install.ps1")
@@ -134,7 +134,7 @@ if [ -n "$VAULT_PATH" ] || [ -n "$AGENTS" ]; then
       claude)
         TARGET="$HOME/.claude/skills/secondary-brain"
         mkdir -p "$TARGET/reference" "$TARGET/templates"
-        sed "s|{{VAULT_PATH}}|$VAULT_PATH|g" "$SKILL_SRC/SKILL.md" > "$TARGET/SKILL.md"
+        cp "$SKILL_SRC/SKILL.md" "$TARGET/SKILL.md"
         cp "$SKILL_SRC/reference/"* "$TARGET/reference/" 2>/dev/null || true
         cp "$SKILL_SRC/templates/"* "$TARGET/templates/" 2>/dev/null || true
         echo "  ✓ Installed secondary-brain to Claude Code"
@@ -149,7 +149,7 @@ if [ -n "$VAULT_PATH" ] || [ -n "$AGENTS" ]; then
       opencode)
         TARGET="$HOME/.config/opencode/skills/secondary-brain"
         mkdir -p "$TARGET/reference" "$TARGET/templates"
-        sed "s|{{VAULT_PATH}}|$VAULT_PATH|g" "$SKILL_SRC/SKILL.md" > "$TARGET/SKILL.md"
+        cp "$SKILL_SRC/SKILL.md" "$TARGET/SKILL.md"
         cp "$SKILL_SRC/reference/"* "$TARGET/reference/" 2>/dev/null || true
         cp "$SKILL_SRC/templates/"* "$TARGET/templates/" 2>/dev/null || true
         echo "  ✓ Installed secondary-brain to opencode"
@@ -158,7 +158,7 @@ if [ -n "$VAULT_PATH" ] || [ -n "$AGENTS" ]; then
       cursor)
         TARGET="$HOME/.cursor/rules"
         mkdir -p "$TARGET"
-        CONTENT=$(sed "s|{{VAULT_PATH}}|$VAULT_PATH|g" "$SKILL_SRC/SKILL.md")
+        CONTENT=$(cat "$SKILL_SRC/SKILL.md")
         cat > "$TARGET/secondary-brain.mdc" << EOF
 ---
 description: "SecondaryBrain — persistent project memory via Obsidian vault"
@@ -189,7 +189,7 @@ EOF
       codex)
         TARGET="$HOME/.codex/skills/secondary-brain"
         mkdir -p "$TARGET/reference" "$TARGET/templates"
-        sed "s|{{VAULT_PATH}}|$VAULT_PATH|g" "$SKILL_SRC/SKILL.md" > "$TARGET/SKILL.md"
+        cp "$SKILL_SRC/SKILL.md" "$TARGET/SKILL.md"
         cp "$SKILL_SRC/reference/"* "$TARGET/reference/" 2>/dev/null || true
         cp "$SKILL_SRC/templates/"* "$TARGET/templates/" 2>/dev/null || true
         echo "  ✓ Installed secondary-brain to Codex"
@@ -204,6 +204,7 @@ if [ -n "$VAULT_PATH" ]; then
   cat > "$SKILL_SRC/brain-config.json" << EOF
 {
   "vaultPath": "$VAULT_PATH",
+  "repoRoot": "$SCRIPT_DIR",
   "installedAgents": "$AGENTS",
   "environment": "$(uname -s)",
   "installedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"

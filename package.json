@@ -1,7 +1,7 @@
 {
   "name": "@woopsy/ai-agent-skills",
   "version": "1.0.0",
-  "description": "Multi-function AI agent skills — SecondaryBrain vault protocol, CI/CD pipeline, auto-installer for all agents",
+  "description": "BrainDead — SecondaryBrain vault protocol, MemoryVault Q&A, bug tracking, CI/CD pipeline, auto-installer for all agents",
   "bin": {
     "ai-agent-skills": "bin/ai-agent-skills.js"
   },

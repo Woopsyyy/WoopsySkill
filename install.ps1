@@ -193,7 +193,6 @@ function Install-ToAgent {
   )
 
   $skillContent = Get-Content (Join-Path $RepoRoot "skills\secondary-brain\SKILL.md") -Raw
-  $resolved = $skillContent -replace '\{\{VAULT_PATH\}\}', $VaultRoot
 
   if ($DryRun) {
     Write-Info "[DRY-RUN] Would install secondary-brain to $AgentName ($AgentType)"
@@ -208,7 +207,7 @@ function Install-ToAgent {
       )
       foreach ($t in $targets) {
         New-Item -ItemType Directory -Path $t -Force | Out-Null
-        Set-Content -Path (Join-Path $t "SKILL.md") -Value $resolved
+        Set-Content -Path (Join-Path $t "SKILL.md") -Value $skillContent
         if (Test-Path "$RepoRoot\skills\secondary-brain\reference") {
           Copy-Item "$RepoRoot\skills\secondary-brain\reference\*" "$t\reference\" -Recurse -Force
         }
@@ -238,7 +237,7 @@ function Install-ToAgent {
       New-Item -ItemType Directory -Path $target -Force | Out-Null
       New-Item -ItemType Directory -Path "$target\reference" -Force | Out-Null
       New-Item -ItemType Directory -Path "$target\templates" -Force | Out-Null
-      Set-Content -Path (Join-Path $target "SKILL.md") -Value $resolved
+      Set-Content -Path (Join-Path $target "SKILL.md") -Value $skillContent
       if (Test-Path "$RepoRoot\skills\secondary-brain\reference") {
         Copy-Item "$RepoRoot\skills\secondary-brain\reference\*" "$target\reference\" -Force
       }
@@ -256,7 +255,7 @@ function Install-ToAgent {
         'globs: "**/*"'
         "---"
         ""
-        $resolved
+        $skillContent
       )
       Set-Content -Path (Join-Path $targetDir "secondary-brain.mdc") -Value ($mdcLines -join "`r`n")
       Write-OK "Installed secondary-brain to Cursor"
@@ -266,7 +265,7 @@ function Install-ToAgent {
       New-Item -ItemType Directory -Path $target -Force | Out-Null
       New-Item -ItemType Directory -Path "$target\reference" -Force | Out-Null
       New-Item -ItemType Directory -Path "$target\templates" -Force | Out-Null
-      Set-Content -Path (Join-Path $target "SKILL.md") -Value $resolved
+      Set-Content -Path (Join-Path $target "SKILL.md") -Value $skillContent
       if (Test-Path "$RepoRoot\skills\secondary-brain\reference") {
         Copy-Item "$RepoRoot\skills\secondary-brain\reference\*" "$target\reference\" -Force
       }
@@ -278,13 +277,13 @@ function Install-ToAgent {
     "gemini" {
       $targetDir = "$env:USERPROFILE\.gemini\instructions"
       New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
-      Set-Content -Path (Join-Path $targetDir "secondary-brain.md") -Value $resolved
+      Set-Content -Path (Join-Path $targetDir "secondary-brain.md") -Value $skillContent
       Write-OK "Installed secondary-brain to Gemini Code Assist"
     }
     "antigravity" {
       $target = "$env:LOCALAPPDATA\antigravity\skills\secondary-brain"
       New-Item -ItemType Directory -Path $target -Force | Out-Null
-      Set-Content -Path (Join-Path $target "SKILL.md") -Value $resolved
+      Set-Content -Path (Join-Path $target "SKILL.md") -Value $skillContent
       Write-OK "Installed secondary-brain to Antigravity"
     }
     "copilot" {
@@ -383,6 +382,7 @@ function Write-Config {
 
   $config = @{
     vaultPath = $VaultRoot
+    repoRoot = $RepoRoot
     installedAgents = @($Agents.Keys)
     environment = if (Test-IsWSL) { "wsl" } else { "windows" }
     installedAt = (Get-Date -Format "o")
