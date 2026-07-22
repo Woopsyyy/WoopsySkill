@@ -1,6 +1,6 @@
 {
   "name": "@woopsy/braindead",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "BrainDead — Knowledge Vault protocol, MemoryVault Q&A, bug tracking, auto-installer for all agents",
   "bin": {
     "braindead": "bin/braindead.js"
