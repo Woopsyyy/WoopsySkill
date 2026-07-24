@@ -4,6 +4,9 @@ project: {{PROJECT_NAME}}
 status: active
 query_terms: [{{QUERY_TERMS}}]
 source_evidence: [{{SOURCE_FILES}}]
+fact_ids: [{{FACT_IDS}}]
+source_hashes: [{{SOURCE_HASHES}}]
+validation_state: {{VALIDATION_STATE}}
 last_reconciled: {{DATE}}
 ---
 
@@ -16,6 +19,10 @@ last_reconciled: {{DATE}}
 ## Source Files
 
 {{SOURCE_FILES}}
+
+## Validation
+
+{{VALIDATION_STATE}} — facts: {{FACT_IDS}}
 
 ## Related Nodes
 

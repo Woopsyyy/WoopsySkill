@@ -5,7 +5,7 @@ description: "Portable permanent project brain. Use for /BrainDead scans and Bra
 
 # BrainDead — Portable Permanent Brain
 
-BrainDead maintains a local, indexed architecture memory that any supported AI can load. It uses the native rules in `skills/knowledge-vault/`; it must never install, clone, pull, or request a third-party skill or graph engine.
+BrainDead maintains a local, indexed Knowledge + Retrieval + Validation memory that any supported AI can load. It uses the native rules in `skills/knowledge-vault/`, including hash-based incremental reconciliation, evidence-backed facts, and a machine-readable dependency graph; it must never install, clone, pull, or request a third-party skill or graph engine.
 
 ## Commands
 
@@ -20,7 +20,7 @@ BrainDead maintains a local, indexed architecture memory that any supported AI c
 7. Identify generated/trash-file cleanup candidates (for example stray `*.js.map`, local logs, temporary scripts, and obsolete build output) but ask before deleting or changing any of them.
 8. Ask for explicit permission before reading any `.env` file. If permitted, inspect only for hardcoded sensitive values and return a redacted, chat-only report; never print or write secret findings/values to notes, changelogs, documentation, or indexes. Documentation may state only the generic architecture rule that configuration uses environment variables.
 9. Reconcile architecture and documentation with source evidence, repair links/indexes, delete dead generated nodes, and update cross-project component relationships.
-10. Return a chat report covering changed architecture, documentation corrections, likely bugs, duplicate/unused features, security/DevOps/quality findings, cleanup candidates, and prioritized recommendations. Ask whether the user wants a phase-by-phase implementation plan saved under `SecondaryBrain/<project>/Plan/`.
+10. Return a chat report covering changed architecture, documentation corrections, likely bugs, duplicate/unused features, security/DevOps/quality findings, cleanup candidates, and prioritized recommendations. Ask whether the user wants a phase-by-phase implementation plan saved under `SecondaryBrain/<project>/Plans/`.
 
 ### `/BrainDead <question>`
 

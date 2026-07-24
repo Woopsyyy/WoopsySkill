@@ -32,24 +32,33 @@ Knowledge Vault/
       Architecture.md
       Index.md
       Components/
+      Facts/
+      Evidence/
       Questions/
-      Plan/
+      Plans/
       Timeline.md
+      Validation/
+        file-inventory.json
+        dependency-graph.json
+        invalidation-index.json
 ```
 
-`<project>` is the current repository directory name. `MemoryVault/` always belongs in the current project root, never in a hardcoded location.
+`<project>` is the current repository directory name. `MemoryVault/` always belongs in the current project root, never in a hardcoded location. `Facts/` stores current evidence-backed knowledge only; `Plans/` stores proposals only and must never be used as architecture evidence.
 
 ## Start a Session — `/BrainDead`
 
-1. Resolve the vault and project directory.
-2. Read `global-index.md`, `projects-index.md`, the current project's `Index.md`, and `00-Project Overview.md`.
-3. Follow only direct wikilinks needed for the user's task. Use indexes to find related projects/components before loading their notes.
-4. Scan every eligible project file for evidence: source code, manifests, lockfiles, CI, container/deployment files, environment examples, schemas, tests, documentation, scripts, and git metadata where useful. List binary, generated, dependency/vendor, and unreadable files with an exclusion reason.
-5. Reconcile the discovered architecture with the existing project nodes and indexes.
-6. Reconcile project documentation against the current architecture evidence and automatically edit stale documentation to match the latest verified structure.
-7. Analyze the full scan for duplicate implementations, unused code/dependencies/features, likely bugs, broken configuration/references, security/reliability risks, missing tests, operational readiness, and architecture debt.
-8. Run the hygiene and security review below, without deleting files or reading `.env` files unless the user explicitly approves the relevant action.
-9. Return a chat report with severity, evidence paths, impact, documentation corrections, security/DevOps/quality findings, cleanup candidates, and phased recommendations. Ask whether to create a phase-by-phase implementation plan in `SecondaryBrain/<project>/Plan/`; create it only after approval.
+1. Resolve the vault and project directory; ensure the `Facts/`, `Evidence/`, `Plans/`, and `Validation/` directories exist.
+2. Run `scripts/reconcile_inventory.py --root <project-root> --inventory <project>/Validation/file-inventory.json --write`. Do not include `.env`, credentials, private keys, dependency/vendor directories, generated output, or binary files unless the user explicitly authorizes them.
+3. Read `global-index.md`, `projects-index.md`, the current project's `Index.md`, `00-Project Overview.md`, and the inventory summary.
+4. Parse new and hash-changed eligible files. Do not reparse an unchanged file merely because its timestamp changed. On the first reconciliation, parse all eligible files.
+5. Load `dependency-graph.json` and `invalidation-index.json`. Revalidate facts sourced by changed or removed files, then traverse only their dependent components, facts, questions, and cached answers.
+6. Reconcile architecture nodes, facts, graph edges, and indexes from the revalidated evidence. Record excluded files and the reason in the inventory; never silently treat them as validated.
+7. Reconcile project documentation against verified current architecture evidence and automatically edit stale documentation to match it.
+8. Analyze the revalidated scope for duplicate implementations, unused code/dependencies/features, likely bugs, broken configuration/references, security/reliability risks, missing tests, operational readiness, and architecture debt.
+9. Run the hygiene and security review below, without deleting files or reading `.env` files unless the user explicitly approves the relevant action.
+10. Return a chat report with fingerprint counts, invalidated facts, revalidated scope, severity, evidence paths, impact, documentation corrections, security/DevOps/quality findings, cleanup candidates, and phased recommendations. Ask whether to create a phase-by-phase implementation plan in `SecondaryBrain/<project>/Plans/`; create it only after approval.
+
+Read `reference/retrieval-validation.md` before creating or reconciling `Validation/` records, facts, or dependency edges.
 
 ## Native Graph Model
 
@@ -77,6 +86,21 @@ On every `/BrainDead` scan:
 4. Delete a generated node when it has no current source evidence and no valid active references. Record its title, project, date, and deletion reason in `_Archive/deletions.md`; do not leave an active dead node.
 5. Repair dangling wikilinks, duplicate generated nodes, stale index entries, and invalid Mermaid edges. Merge only generated duplicates; retain human-authored notes unless the user explicitly asks to delete them.
 6. Recalculate inbound/outbound counts and scores for all affected nodes.
+
+### Facts, Confidence, and Invalidation
+
+- Store current architectural knowledge in `Facts/` using `templates/05-fact-node.md`. Every fact needs a stable `FACT-` ID, type, status, confidence, last verification date, source files, source hashes, dependencies, and invalidating files.
+- Use only `verified`, `inferred`, `assumed`, or `deprecated` as fact status. A `verified` fact requires direct current evidence. An `inferred` fact requires evidence but must name the uncertainty. An `assumed` fact is a hypothesis and cannot authorize implementation. A `deprecated` fact remains searchable as history but cannot answer current-state questions.
+- Maintain `Validation/dependency-graph.json` as the canonical machine-readable graph. Include only evidence-backed nodes and edges; label each edge's status and source files.
+- Maintain `Validation/invalidation-index.json` from source file paths to fact IDs, component IDs, question IDs, and cache entries. When a file hash changes or disappears, mark every linked record `needs_revalidation` before relying on it.
+- A matching source hash permits reuse only when the fact is not `deprecated` or `needs_revalidation` and all of its dependent facts are reusable. Hash equality means the file need not be reparsed; it does not upgrade an old inference to verified.
+- Keep evidence extracts and hash references in `Evidence/` when they are needed to explain a fact without reopening a large source file. Never copy secrets or `.env` content into evidence.
+
+### Plans Are Not Facts
+
+- Write proposals, migrations, task breakdowns, and future designs only in `Plans/` using `templates/implementation-plan.md`.
+- A plan may cite fact IDs, but it must not change a fact's status, sources, hashes, graph edges, or current architecture description.
+- Promote a planned statement into `Facts/` only after implementation exists and has been revalidated against current source hashes. Mark the replaced plan item as implemented and link the resulting fact ID.
 
 ### Documentation Reconciliation
 
@@ -134,16 +158,17 @@ Use evidence-first reporting: identify the affected path, the observed condition
 ## Query Mode — `/BrainDead <question>`
 
 1. Normalize only filesystem-invalid characters in the question for the cache filename; preserve the exact question in frontmatter and the heading.
-2. Search `<project-root>/MemoryVault/` for the same normalized question. If present, return its detailed answer and linked context without unnecessary re-research.
-3. On a miss, search the project index first, then global indexes, then linked nodes, then source files required to answer accurately.
-4. Write `MemoryVault/<safe-question>.md` and `Questions/<safe-question>.md` containing: exact question, detailed answer, source files, query terms, related nodes, inbound/outbound relationships, and a focused Mermaid graph.
-5. Update the project/global indexes and any directly affected relationships.
+2. Read the inventory, dependency graph, and invalidation index before using `MemoryVault/` or a question note. A cache hit is reusable only when its linked facts are reusable and their source hashes match the inventory.
+3. Traverse the dependency graph from relevant facts/components before reading notes. If the graph and reusable facts fully answer the question, return the answer from memory and name the fact IDs and verification date.
+4. On a miss or invalidation, inspect only changed source files and the dependency/fact closure needed to answer accurately. Mark unsupported portions as inferred or assumed rather than silently treating them as current.
+5. Write `MemoryVault/<safe-question>.md` and `Questions/<safe-question>.md` containing the exact question, detailed answer, fact IDs, source files and hashes, query terms, related nodes, validation state, and a focused Mermaid graph.
+6. Update the project/global indexes and any directly affected graph or invalidation relationships.
 
-If the user approves a plan after the normal `/BrainDead` report, use an installed local planning skill (for example, Superpowers) when one is available; otherwise use the native format. Create `SecondaryBrain/<project>/Plan/` and save a decision-complete plan derived from the report. If the user declines, make no plan files.
+If the user approves a plan after the normal `/BrainDead` report, use an installed local planning skill (for example, Superpowers) when one is available; otherwise use the native format. Create `SecondaryBrain/<project>/Plans/` and save a decision-complete plan derived from the report. If the user declines, make no plan files.
 
 ## Rules
 
-- The vault is permanent shared memory across agents and projects; indexes are the entry point, wikilinks are the relationship layer, and source evidence is the truth layer.
+- The vault is permanent shared memory across agents and projects; indexes are the entry point, the JSON dependency graph is the retrieval layer, wikilinks are the human navigation layer, fingerprints are the change detector, and source evidence is the truth layer.
 - Do not load the whole vault for a task. Traverse from global index → project index → related notes.
 - Keep diagrams focused (maximum 15 nodes); split large diagrams by subsystem.
 - Never silently invent source evidence. Mark an inference clearly in the node.

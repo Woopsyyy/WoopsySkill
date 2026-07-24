@@ -30,6 +30,8 @@ graph TD
 - [[Architecture]]
 - [[Index]]
 - [[Timeline]]
+- Facts are stored in `Facts/`; validation state is stored in `Validation/`.
+- Plans are stored separately in `Plans/` and are not architecture evidence.
 
 ## Source Evidence
 

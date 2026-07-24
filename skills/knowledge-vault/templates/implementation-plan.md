@@ -1,4 +1,14 @@
+---
+node_type: plan
+project: {{PROJECT_NAME}}
+status: proposed
+fact_basis: [{{FACT_IDS}}]
+created: {{DATE}}
+---
+
 # {{PROJECT_NAME}} — Implementation Plan
+
+> [!important] Plans are proposals, not current architecture. Do not use this note as evidence until its work is implemented and verified.
 
 ## Report Basis
 
@@ -19,3 +29,8 @@
 ## Validation
 
 {{VALIDATION}}
+
+## Implementation Record
+
+- Status: `proposed`
+- Verified fact IDs created after implementation: {{VERIFIED_FACT_IDS}}
