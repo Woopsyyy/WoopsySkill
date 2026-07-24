@@ -1,7 +1,6 @@
 ---
 name: knowledge-vault
 description: "BrainDead's native portable knowledge vault: indexed project memory, self-healing architecture graph, and MemoryVault Q&A."
-argument-hint: "[/BrainDead|/BrainDead <question>]"
 ---
 
 # Knowledge Vault — Native BrainDead Protocol

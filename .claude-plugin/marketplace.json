@@ -7,7 +7,7 @@
     {
       "name": "braindead",
       "source": "./",
-      "description": "BrainDead — Knowledge Vault protocol, MemoryVault Q&A, bug tracking, auto-installer",
+      "description": "BrainDead — portable Knowledge Vault protocol, MemoryVault Q&A, and bug tracking",
       "version": "1.0.0"
     }
   ]

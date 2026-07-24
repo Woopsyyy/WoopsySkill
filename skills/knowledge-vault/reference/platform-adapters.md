@@ -1,3 +1,15 @@
-# Native Skill Installation
+# Install BrainDead
 
-Copy the complete `skills/knowledge-vault/` directory to the agent's normal local skills directory. It contains BrainDead's protocol, templates, and native Obsidian Markdown guide. No companion skills, plugins, repositories, or network downloads are required.
+Ask Codex to install the repository directly:
+
+```text
+Install this skill globally: https://github.com/Woopsyyy/BrainDead
+```
+
+For the current project only, ask:
+
+```text
+Install this skill locally in this project: https://github.com/Woopsyyy/BrainDead
+```
+
+BrainDead is self-contained after installation: it needs no companion skills, plugins, or runtime downloads.

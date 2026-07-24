@@ -1,7 +1,6 @@
 ---
-name: BrainDead
-description: "Portable permanent project brain. Commands: /BrainDead and /BrainDead <question>."
-argument-hint: "[/BrainDead|/BrainDead <question>]"
+name: brain-dead
+description: "Portable permanent project brain. Use for /BrainDead scans and BrainDead question mode."
 ---
 
 # BrainDead — Portable Permanent Brain

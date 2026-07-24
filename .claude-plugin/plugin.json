@@ -1,7 +1,7 @@
 {
   "name": "braindead",
   "version": "1.0.0",
-  "description": "BrainDead — Knowledge Vault protocol, MemoryVault Q&A, bug tracking, auto-installer for Claude Code, opencode, Cursor, Codex, Gemini, Antigravity, Copilot, GPT",
+  "description": "BrainDead — portable Knowledge Vault protocol, MemoryVault Q&A, and bug tracking",
   "author": {
     "name": "BrainDead"
   },
