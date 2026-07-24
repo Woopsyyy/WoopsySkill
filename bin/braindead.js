@@ -24,7 +24,6 @@ const COMMANDS = {
   COMMANDS
     install       Install skills to all detected agents
     vault         Connect or scaffold an Obsidian vault
-    backup        Backup Knowledge Vault to GitHub
     help          Show this help
 
   ALSO
@@ -49,10 +48,6 @@ const COMMANDS = {
     } else {
       console.log('No installer found for this platform.');
     }
-  },
-
-  backup() {
-    require(path.join(ROOT, 'scripts', 'backup-knowledge-graph.js'));
   }
 };
 

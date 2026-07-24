@@ -1,21 +1,13 @@
-# QA: {{QUESTION_SUMMARY}}
+---
+node_type: question
+project: {{PROJECT_NAME}}
+status: active
+query_terms: [{{QUERY_TERMS}}]
+source_evidence: [{{SOURCE_FILES}}]
+last_reconciled: {{DATE}}
+---
 
-## GRAPH METADATA
-- cluster: {{CLUSTER_ID}}
-- node_type: qa
-- importance_level: low
-- hub_node: false
-- tags: [qa, {{TAGS}}]
-
-- importance_score: 0.3
-- hub_score: 0.1
-- reuse_score: 0.2
-- stability_score: 0.8
-- dependency_weight: 0.1
-
-## Question
-
-{{QUESTION}}
+# {{QUESTION}}
 
 ## Answer
 
@@ -23,13 +15,18 @@
 
 ## Source Files
 
-- {{SOURCE_FILE_1}}
-- {{SOURCE_FILE_2}}
-
-## Asked
-
-{{DATE}}
+{{SOURCE_FILES}}
 
 ## Related Nodes
 
-- [[related-node]] — relationship
+{{RELATED_NODES}}
+
+## Relationships
+
+- inbound: {{INBOUND_RELATIONSHIPS}}
+- outbound: {{OUTBOUND_RELATIONSHIPS}}
+
+```mermaid
+graph TD
+  Question[[Question]] --> Context[Related context]
+```

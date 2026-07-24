@@ -1,39 +1,30 @@
-# {{FEATURE_NAME}}
+---
+node_type: component
+project: {{PROJECT_NAME}}
+status: active
+source_evidence: [{{SOURCE_EVIDENCE}}]
+relationships: [{{RELATIONSHIP_TYPES}}]
+inbound_links: 0
+outbound_links: 0
+importance_score: 0.00
+hub_score: 0.00
+dependency_weight: 0.00
+last_reconciled: {{DATE}}
+---
 
-{{ONE_LINE_DESCRIPTION}}
+# {{COMPONENT_NAME}}
 
-## GRAPH METADATA
-- cluster: {{CLUSTER_ID}}
-- node_type: feature
-- importance_level: {{LEVEL}}
-- hub_node: false
-- tags: [{{TAGS}}]
+{{DESCRIPTION}}
 
-- importance_score: {{SCORE}}
-- hub_score: {{SCORE}}
-- reuse_score: {{SCORE}}
-- stability_score: {{SCORE}}
-- dependency_weight: {{WEIGHT}}
+## Source Evidence
+
+- `{{SOURCE_EVIDENCE}}`
+
+## Related Nodes
+
+{{RELATED_NODES}}
 
 ```mermaid
 graph TD
-  A[{{FEATURE_NAME}}] --> B[Dependency]
-  A --> C[Service]
-  class A internal-link;
+  This[[{{COMPONENT_NAME}}]] --> Related[Related component]
 ```
-
-## Behavior
-
-{{BEHAVIOR}}
-
-## Commands / API
-
-{{COMMANDS}}
-
-## Database
-
-{{DB_NOTES}}
-
-## Edge Cases
-
-{{EDGE_CASES}}

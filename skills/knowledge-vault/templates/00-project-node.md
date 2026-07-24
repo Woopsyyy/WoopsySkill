@@ -1,41 +1,36 @@
-# {{PROJECT_NAME}} — {{NODE_TYPE}}
+---
+node_type: project
+project: {{PROJECT_NAME}}
+status: active
+source_evidence: [{{PROJECT_ROOT_EVIDENCE}}]
+relationships: []
+inbound_links: 0
+outbound_links: 0
+importance_score: 1.00
+hub_score: 0.00
+dependency_weight: 0.00
+last_reconciled: {{DATE}}
+---
 
-Hub node for the {{PROJECT_NAME}} system.
+# {{PROJECT_NAME}} — Project Overview
 
-## GRAPH METADATA
-- cluster: {{CLUSTER_ID}}
-- node_type: {{NODE_TYPE}}
-- importance_level: {{LEVEL}}
-- hub_node: {{IS_HUB}}
-- tags: [{{TAGS}}]
+## Purpose
 
-- importance_score: {{SCORE}}
-- hub_score: {{SCORE}}
-- reuse_score: {{SCORE}}
-- stability_score: {{SCORE}}
-- dependency_weight: {{WEIGHT}}
+{{DESCRIPTION}}
 
 ## Architecture
 
 ```mermaid
 graph TD
-  A[{{PROJECT_NAME}}] --> B[Dependency 1]
-  A --> C[Dependency 2]
-  B --> D[Sub-module]
-  class A internal-link;
+  Project[[{{PROJECT_NAME}}]] --> Architecture[[Architecture]]
 ```
 
-{{DESCRIPTION}}
+## Active Nodes
 
-## Sub-nodes
+- [[Architecture]]
+- [[Index]]
+- [[Timeline]]
 
-- [[node-1]] — description
-- [[node-2]] — description
+## Source Evidence
 
-## Build / Deploy
-
-{{BUILD_NOTES}}
-
-## Docs
-
-{{DOCS_NOTES}}
+- `{{PROJECT_ROOT_EVIDENCE}}`

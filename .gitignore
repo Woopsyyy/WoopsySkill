@@ -1,5 +1,4 @@
 node_modules/
-skills/obsidian/
 .env
 *.tgz
 package-lock.json

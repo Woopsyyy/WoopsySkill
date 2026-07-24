@@ -1,47 +1,23 @@
-# Project Handoff
+# Project Handoff — {{PROJECT_NAME}}
 
-> Paste this into a new AI agent after the system prompt to hand off a single project with full context.
+## Read First
 
----
+1. `Knowledge Vault/SecondaryBrain/_Indexes/projects-index.md`
+2. `Knowledge Vault/SecondaryBrain/{{PROJECT_NAME}}/Index.md`
+3. `Knowledge Vault/SecondaryBrain/{{PROJECT_NAME}}/00-Project Overview.md`
 
-## Project: {{PROJECT_NAME}}
+## Current Architecture
 
-**Cluster:** {{CLUSTER_ID}}
-**Status:** {{STATUS}}
-**Last updated:** {{DATE}}
+{{ARCHITECTURE_SUMMARY}}
 
-### One-line summary
-{{SUMMARY}}
+## Related Projects and Components
 
-### Current architecture (hub nodes)
-- `Knowledge Vault/{{PROJECT}}/00-overview.md` — overview
-- `Knowledge Vault/{{PROJECT}}/02-architecture.md` — architecture
-- {{ADDITIONAL_HUBS}}
+{{RELATED_CONTEXT}}
 
-### Tech stack
-{{TECH_STACK}}
+## Current Work and Risks
 
-### What works right now
-- {{DONE_FEATURES}}
+{{CURRENT_WORK}}
 
-### Current task / next steps
-1. {{NEXT_TASK}}
-2. {{FOLLOW_UP}}
+## Last Reconciliation
 
-### Open questions / decisions pending
-- {{OPEN_QUESTIONS}}
-
-### Reusable patterns already extracted
-- `Ai - skills/{{PATTERN}}.md` — {{PATTERN_DESC}}
-
-### Constraints / gotchas
-- {{CONSTRAINTS}}
-
-### Where to read first
-1. `GLOBAL-PROJECT-MEMORY.md` → find the `{{CLUSTER_ID}}` cluster
-2. `Knowledge Vault/{{PROJECT}}/00-overview.md`
-3. {{ADDITIONAL_READING}}
-
----
-
-> After completing work, update the project's nodes and `GLOBAL-PROJECT-MEMORY.md`, then regenerate this handoff so the next agent starts current.
+{{LAST_RECONCILIATION}}

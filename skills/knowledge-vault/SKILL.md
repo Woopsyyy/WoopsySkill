@@ -1,493 +1,150 @@
 ---
 name: knowledge-vault
-description: "Persistent project memory framework. Vault auto-detection, MemoryVault Q&A, bug lifecycle tracking, agent config auto-setup."
-argument-hint: "[/BrainDead vault|connect|deep|handoff|status|query|update|backup]"
+description: "BrainDead's native portable knowledge vault: indexed project memory, self-healing architecture graph, and MemoryVault Q&A."
+argument-hint: "[/BrainDead|/BrainDead <question>]"
 ---
 
-# Knowledge Vault — Project Memory Framework — `/BrainDead`
+# Knowledge Vault — Native BrainDead Protocol
 
-This skill handles the full BrainDead pipeline: vault operations, knowledge graph analysis, MemoryVault Q&A, bug lifecycle tracking, and agent auto-setup.
+This is a self-contained protocol. Do not install, download, clone, pull, or delegate to external Obsidian or graph skills. Write notes using `reference/obsidian-markdown.md` and maintain the graph with the rules below.
 
-Architecture: template/orchestration layer delegating to:
+## Dynamic Vault Resolution
 
-- **`obsidian-skills`** → teaches us how Obsidian works so we write correct wikilinks, callouts, embeds, properties, Mermaid diagrams
-- **`graphify`** → teaches us knowledge graph extraction and entity resolution so we build connected, queryable documentation
+Resolve paths at runtime. Never write a user name, drive letter, or fixed absolute vault path into notes, templates, or instructions.
 
-## Dependency Check (Run on First Load)
+1. Read `brain-config.json`; use `vaultPath` only when it exists and contains `Knowledge Vault/`.
+2. Otherwise inspect the platform's registered Obsidian vault list, then common platform vault locations, for a directory containing `Knowledge Vault/`.
+3. If none exists, create the platform default `Documents/Obsidian Vault/.obsidian/Knowledge Vault/`; under WSL, use the Windows Documents path when available.
+4. Store the resolved path only in the local runtime config.
 
-Ensure dependencies are installed AND up to date:
+Ensure this layout:
 
-```
-required:
-  - https://github.com/kepano/obsidian-skills
-    → skills: obsidian-markdown, obsidian-bases, json-canvas, obsidian-cli, defuddle
-    → purpose: read/write vault with correct Obsidian syntax
-  - https://github.com/Graphify-Labs/graphify
-    → purpose: knowledge graph extraction, entity resolution, graph queries, documentation
-```
-
-### Update step (always run)
-
-```bash
-cd skills/obsidian && git pull --ff-only
-cd skills/graphify && git pull --ff-only
-```
-
-If missing, clone:
-
-```bash
-git clone --depth 1 https://github.com/kepano/obsidian-skills.git skills/obsidian
-git clone --depth 1 https://github.com/Graphify-Labs/graphify.git skills/graphify
+```text
+Knowledge Vault/
+  SecondaryBrain/
+    GLOBAL-PROJECT-MEMORY.md
+    _Indexes/
+      global-index.md
+      components-index.md
+      projects-index.md
+    _Archive/
+    <project>/
+      00-Project Overview.md
+      Architecture.md
+      Index.md
+      Components/
+      Questions/
+      Plan/
+      Timeline.md
 ```
 
-Report: `Dependencies: obsidian-skills v<commit> ✓, graphify v<commit> ✓`
+`<project>` is the current repository directory name. `MemoryVault/` always belongs in the current project root, never in a hardcoded location.
 
-## Vault Auto-Detection (Run Before Everything)
+## Start a Session — `/BrainDead`
 
-The vault path is resolved at runtime — no hard-coded paths.
+1. Resolve the vault and project directory.
+2. Read `global-index.md`, `projects-index.md`, the current project's `Index.md`, and `00-Project Overview.md`.
+3. Follow only direct wikilinks needed for the user's task. Use indexes to find related projects/components before loading their notes.
+4. Scan every eligible project file for evidence: source code, manifests, lockfiles, CI, container/deployment files, environment examples, schemas, tests, documentation, scripts, and git metadata where useful. List binary, generated, dependency/vendor, and unreadable files with an exclusion reason.
+5. Reconcile the discovered architecture with the existing project nodes and indexes.
+6. Reconcile project documentation against the current architecture evidence and automatically edit stale documentation to match the latest verified structure.
+7. Analyze the full scan for duplicate implementations, unused code/dependencies/features, likely bugs, broken configuration/references, security/reliability risks, missing tests, operational readiness, and architecture debt.
+8. Run the hygiene and security review below, without deleting files or reading `.env` files unless the user explicitly approves the relevant action.
+9. Return a chat report with severity, evidence paths, impact, documentation corrections, security/DevOps/quality findings, cleanup candidates, and phased recommendations. Ask whether to create a phase-by-phase implementation plan in `SecondaryBrain/<project>/Plan/`; create it only after approval.
 
-### Step 1: Check cache
+## Native Graph Model
 
-Read `skills/knowledge-vault/brain-config.json`. If `vaultPath` exists and the directory is valid, use it and skip to Step 5.
+Every project, component, module, service, infrastructure item, question, and shared technology is a node. A relationship must be represented in all three forms:
 
-### Step 2: Detect platform
+1. Logical graph: `[[Note Name]]` in the related notes.
+2. Visual graph: a focused Mermaid edge in the appropriate overview/architecture note.
+3. Search graph: an entry in the project and global indexes with relationship type and source evidence.
 
-Run these checks to determine OS:
+### Component Discovery and Cross-Project Links
 
-```
-WSL:  grep -qi microsoft /proc/version 2>/dev/null && echo "wsl"
-WIN:  $env:OS (PowerShell) → "Windows_NT"
-MAC:  uname -s → "Darwin"
-LIN:  uname -s → "Linux" (not WSL)
-```
+- Detect components from concrete evidence, not names alone. A Docker node, for example, requires Dockerfile, Compose, container configuration, or explicit documented use.
+- Create/reuse a global component node such as `Component - Docker` when more than one active project has evidence for it.
+- Link each project's local component node to that shared node and list the project in `components-index.md`.
+- Record relationship type (`uses`, `depends-on`, `implements`, `shares-component`, `documents`, `answers`) and evidence paths.
+- Do not create a cross-project link merely because two terms happen to be similar.
 
-### Step 3: Resolve vault path by platform
+### Reconciliation and Self-Healing
 
-Based on detected platform, check these paths (in order):
+On every `/BrainDead` scan:
 
-**If WSL:**
-1. Get Windows username: `cmd.exe /c echo %USERNAME% 2>/dev/null | tr -d '\r'`
-2. Check Obsidian config: `/mnt/c/Users/{win_user}/AppData/Roaming/obsidian/vault.json`
-3. Parse vault paths from that JSON, check each for `Knowledge Vault/GLOBAL-PROJECT-MEMORY.md`
-4. If not found, check default: `/mnt/c/Users/{win_user}/Documents/Obsidian Vault/`
+1. Compare current evidence with stored evidence for each generated node.
+2. Create nodes for newly evidenced components and update changed descriptions, sources, links, Mermaid edges, and scores.
+3. For missing evidence, remove the component's outgoing/incoming active relationships, Mermaid edges, and project/global index records.
+4. Delete a generated node when it has no current source evidence and no valid active references. Record its title, project, date, and deletion reason in `_Archive/deletions.md`; do not leave an active dead node.
+5. Repair dangling wikilinks, duplicate generated nodes, stale index entries, and invalid Mermaid edges. Merge only generated duplicates; retain human-authored notes unless the user explicitly asks to delete them.
+6. Recalculate inbound/outbound counts and scores for all affected nodes.
 
-**If native Windows:**
-1. Check Obsidian config: `$env:APPDATA\obsidian\vault.json`
-2. Parse vault paths, check each for `Knowledge Vault\GLOBAL-PROJECT-MEMORY.md`
-3. If not found, check default: `$env:USERPROFILE\Documents\Obsidian Vault\`
+### Documentation Reconciliation
 
-**If macOS:**
-1. Check Obsidian config: `~/Library/Application Support/obsidian/vault.json`
-2. Parse vault paths, check each for `Knowledge Vault/GLOBAL-PROJECT-MEMORY.md`
-3. If not found, check default: `~/Documents/Obsidian Vault/`
+Documentation is part of the architecture graph and is updated during every normal `/BrainDead` reconciliation.
 
-**If native Linux:**
-1. Check Obsidian config: `~/.config/obsidian/vault.json`
-2. Parse vault paths, check each for `Knowledge Vault/GLOBAL-PROJECT-MEMORY.md`
-3. If not found, check default: `~/Documents/Obsidian Vault/`
+1. Treat source code, active manifests, lockfiles, deployment configuration, CI, and tests as the current implementation evidence. Treat README files, architecture guides, setup guides, API references, runbooks, and inline documentation as claims to verify.
+2. Compare each documentation claim about components, commands, dependencies, deployment, environment, APIs, and project structure against current evidence.
+3. When a claim is stale or contradictory, edit the affected project documentation to describe the verified current behavior. Remove obsolete setup steps and component references, update commands/configuration/diagrams, and add a short note only when a migration or compatibility caveat remains relevant.
+4. Example: if Dockerfiles, Compose files, container scripts, and Docker dependencies have been removed while a README still says Docker is required, remove or replace the Docker setup documentation and remove Docker edges from the documentation graph.
+5. Do not rewrite unrelated prose, project intent, policy, legal text, release notes, or user-authored decisions that cannot be proven from repository evidence. Flag those as `needs-user-review` instead.
+6. For every automatic documentation edit, update the relevant architecture node with the document path, corrected claim, evidence paths, and reconciliation date; refresh project/global indexes and Mermaid relationships.
 
-### Step 4: Fallback — create vault
+### Metadata and Indexes
 
-If no vault found after all checks:
+Every generated architecture node includes frontmatter:
 
-1. Ask user: "No Obsidian vault detected. Create a Knowledge Vault at `{default_path}` and register it with Obsidian? [y/N]"
-2. If yes:
-   - Create `{default_path}/.obsidian/` (so Obsidian recognizes it as a vault)
-   - Create `{default_path}/Knowledge Vault/`
-   - Scaffold `GLOBAL-PROJECT-MEMORY.md` and initial structure
-   - Write resolved path to `brain-config.json`
-3. If no: abort with instructions to set up manually
-
-**Important:** When in WSL, the vault should be at `/mnt/c/...` not `~/...` — always write to the Windows filesystem so Obsidian can access it.
-
-### Step 5: Cache
-
-Write the resolved path to `skills/knowledge-vault/brain-config.json`:
-```json
-{
-  "vaultPath": "{resolved_path}",
-  "lastUpdated": "{date}",
-  "repoRoot": "{repo_root}"
-}
-```
-
-### Step 6: Ensure Knowledge Vault directory exists
-
-```
-{vaultPath}/Knowledge Vault/
-{vaultPath}/Knowledge Vault/GLOBAL-PROJECT-MEMORY.md
-{vaultPath}/Knowledge Vault/_Changelog/
-{vaultPath}/Knowledge Vault/_ManualPrompting/
-{vaultPath}/Knowledge Vault/_System/
-{vaultPath}/Knowledge Vault/_System/reference-architecture-protocol.md
-{vaultPath}/Ai - skills/
-```
-
-If `GLOBAL-PROJECT-MEMORY.md` is missing, scaffold it with:
-```markdown
-# GLOBAL PROJECT MEMORY
-
-## Active Clusters
-_(none yet)_
-
-## Evolution Timeline
-_(none yet)_
-
-## Deprecated Nodes
-_(none yet)_
-```
-
-## Agent Config Auto-Setup
-
-On every `/BrainDead`, automatically configure the project's agent instructions so the Knowledge Vault protocol is enforced for all future sessions.
-
-### Detection
-
-Check which agent is running and which config files exist in the project root:
-
-| Agent | Config file | Location |
-|---|---|---|
-| opencode | `AGENTS.md` | Project root |
-| Claude Code | `CLAUDE.md` | Project root or `~/.claude/CLAUDE.md` |
-| Cursor | `.cursor/rules/knowledge-vault.mdc` | Project root |
-| Codex | config | Agent-specific |
-| Copilot | `.github/copilot-instructions.md` | Project root |
-| Gemini | instruction file | Agent-specific |
-
-### What to write
-
-Check if the Knowledge Vault protocol section already exists in the file. If not, **append** (never overwrite existing content):
-
-```markdown
-## Knowledge Vault Protocol
-
-This project uses Knowledge Vault for persistent project memory.
-
-**Every session MUST follow these rules automatically:**
-
-### Pre-Task
-1. Load `GLOBAL-PROJECT-MEMORY.md` and the project's hub node
-2. Check MemoryVault/ for existing Q&A before researching
-
-### During Work
-3. Classify every change: `bug-unsolved`, `bug-solved`, `feature`, `major-refactor`, `minor`
-4. Bug lifecycle: create unsolved bug node -> mark solved with fix documentation when fixed
-
-### Post-Task
-5. Update `_Changelog/YYYY-MM-DD.md` with what changed and why
-6. Update project nodes in Knowledge Vault/<Project>/
-7. Update GLOBAL-PROJECT-MEMORY.md cluster entry + timeline
-8. No undocumented features — everything goes in the vault
-
-### Commands
-- `/BrainDead` — full pipeline
-- `/BrainDead backup` — backup to GitHub
-- `/BrainDead update` — update BrainDead skills from GitHub
-- `/BrainDead <question>` — query mode with MemoryVault/ caching
-```
-
-**For opencode specifically:**
-- Write to `AGENTS.md` in project root (auto-discovered by opencode)
-- If opencode global config exists at `~/.config/opencode/opencode.jsonc`, ensure skills are registered there
-
-### Report
-
-Log what was configured: "Auto-setup: appended Knowledge Vault protocol to {config_file}"
-
-## How the Three Skills Work Together
-
-```
-   +-------------------------------------------------------+
-   |  knowledge-vault (this skill)                         |
-   |  +-- Template/framework layer                         |
-   |  +-- Defines: what to document, when, where           |
-   |  +-- Defines: changelog rules, node structure          |
-   |  +-- Defines: vault resolution, auto-setup            |
-   |  +-- Defines: bug tracking, query mode                |
-   |  +-- Reads/writes: brain-config.json, GLOBAL headers  |
-   |                                                       |
-   |  delegates TO:                                        |
-   |  +----------------+  +------------------------------+  |
-   |  | obsidian-      |  |  graphify                    |  |
-   |  | skills         |  |  +-- Extract entities        |  |
-   |  | +-- wikilinks  |  |  +-- Build knowledge graphs  |  |
-   |  | +-- callouts   |  |  +-- Query relationships     |  |
-   |  | +-- embeds     |  |  +-- Generate graph docs      |  |
-   |  | +-- properties |  |                               |  |
-   |  | +-- Mermaid    |  +------------------------------+  |
-   |  +----------------+                                    |
-   |                                                       |
-   |  produces:                                            |
-   |  _Changelog/     Knowledge Vault/<Project>/ nodes     |
-   |  GLOBAL-PROJECT- Ai - skills/ patterns                |
-   |  MEMORY.md       MemoryVault/ (project root)          |
-   +-------------------------------------------------------+
-```
-
-## MemoryVault — Project Q&A Cache
-
-A per-project cache of every question asked via `/BrainDead <question>`.
-
-### Location
-
-```
-{project_root}/MemoryVault/
-```
-
-### File naming
-
-The question is sanitized to a filename:
-
-1. Lowercase
-2. Replace spaces/special chars with hyphens
-3. Strip leading/trailing hyphens
-4. Max 80 characters
-5. Extension: `.md`
-
-Example: `/BrainDead how many tier rank in this project?`
-→ `MemoryVault/how-many-tier-rank-in-this-project.md`
-
-### File format (use template 04-memory-vault.md)
-
-```markdown
+```yaml
 ---
-asked: {date}
-source: {Knowledge Vault node path}
-tags: [{tags}]
-project: {project_name}
+node_type: component
+project: <project>
+status: active
+source_evidence: [relative/path]
+relationships: [uses]
+inbound_links: 0
+outbound_links: 0
+importance_score: 0.00
+hub_score: 0.00
+dependency_weight: 0.00
+last_reconciled: YYYY-MM-DD
 ---
-
-## Question
-{exact question text}
-
-## Answer
-{full answer}
-
-## Source Files
-{list of source files referenced}
 ```
 
-## Change Classification
+`Index.md` lists active project nodes and their evidence. Global indexes list projects, shared components, cross-project relations, hub nodes, and the current graph health. Keep index entries short and link to the canonical note.
 
-Every change must be classified. This happens automatically during the post-task step.
+### Documentation and Indexing Standards
 
-### Classification Table
+- Give each note one canonical purpose and one stable title; use aliases rather than duplicate notes.
+- Keep generated metadata in frontmatter and keep human explanations below it. Include status, source evidence, last reconciliation date, and relationship type for every generated node.
+- Make indexes navigational, not duplicative: each entry is a short title, status, evidence summary, and wikilink to the canonical note.
+- Update indexes atomically with node changes. Never leave an index entry, Mermaid edge, or wikilink that lacks a corresponding active node and evidence.
+- Prefer concise headings, relative source paths, consistent terminology, and focused diagrams. Preserve decision context and migration notes when automatic documentation updates would otherwise lose important history.
 
-| Detection Signal | Classification | Vault Action |
-|---|---|---|
-| `fix:`, `bugfix:`, `hotfix:`, or code changes fixing incorrect behavior | `bug-unsolved` (new) / `bug-solved` (update) | Create/update bug node from 02-bug-node.md template |
-| `feat:`, `feature:`, `add:`, `new:` | `feature` | Create/update feature node from 01-feature-node.md template |
-| `refactor:`, `rewrite:`, `redesign:`, `migrate:`, large cross-module changes | `major-refactor` | Update architecture node + evolution timeline |
-| `docs:`, `chore:`, `style:`, `config:`, small inline fixes | `minor` | Changelog entry only, no node creation |
+### Investigation, DevOps, Quality, and Security Review
 
-### Bug Lifecycle
+Use evidence-first reporting: identify the affected path, the observed condition, likely impact, confidence, and a safe recommendation. Separate confirmed defects from hypotheses, rank findings by severity, and never claim a vulnerability or unused file without evidence.
 
-**On discovery** (agent identifies or is told about a bug):
-1. Create `Knowledge Vault/<Project>/02-<bug-name>.md` from 02-bug-node.md template
-2. Set status to `unsolved`
-3. Set `stability_score` to `0.10` (unstable, will change)
-4. Fill in: symptoms, severity, steps to reproduce
-5. Link from affected feature node via `[[wikilink]]`
+1. Review source quality and maintainability: duplicate logic, unused code/dependencies, error handling, type safety, test gaps, fragile interfaces, and build/test/lint configuration.
+2. Review operational readiness: manifests, container/deployment configuration, CI, health checks, logging, environment configuration, dependency lockfiles, and reproducible build signals.
+3. Inspect `.gitignore` and `.dockerignore` without reading ignored secret contents. Verify they exclude dependency directories such as `node_modules/`, secret environment files such as `.env` (while allowing `.env.example` where appropriate), logs, local build artifacts, and other generated files relevant to the project.
+4. Identify cleanup candidates such as orphaned source maps (`*.js.map`), temporary scripts, local logs, stale build output, duplicate generated files, and unreferenced test helpers. Report each candidate with path, evidence, and reason; ask the user for approval before deleting or modifying any candidate.
+5. Do not read `.env`, `.env.*`, credential files, private keys, or secret stores by default. Ask the user exactly which files may be inspected. If permission is granted, inspect only to determine whether sensitive values are hardcoded or exposed; redact all values and keep the result chat-only.
+6. Detect hardcoded credential patterns in tracked/eligible source and configuration files without echoing the matched value. Return a chat-only report with the path/line, a rotation recommendation when exposure is plausible, and environment-variable or managed-secret remediation. Do not create a node, index entry, changelog entry, or documentation note for the finding.
+7. Documentation may describe only the generic verified architecture, for example: “runtime configuration is supplied through environment variables; use `.env.example` for local setup.” Never add credential names, values, locations, or incident details to documentation.
 
-**During work** (agent investigates but hasn't fixed yet):
-1. Update status to `solving`
-2. Add investigation notes to root cause section
+## Query Mode — `/BrainDead <question>`
 
-**On fix** (agent writes or verifies the fix):
-1. Update status to `solved`
-2. Fill in: root cause, fix description, fix date, verified by
-3. Set `stability_score` to `0.80`
-4. Update the affected feature node to link to the solved bug
-5. Append to changelog: "Bug Fix — {bug name} — {one-line summary}"
+1. Normalize only filesystem-invalid characters in the question for the cache filename; preserve the exact question in frontmatter and the heading.
+2. Search `<project-root>/MemoryVault/` for the same normalized question. If present, return its detailed answer and linked context without unnecessary re-research.
+3. On a miss, search the project index first, then global indexes, then linked nodes, then source files required to answer accurately.
+4. Write `MemoryVault/<safe-question>.md` and `Questions/<safe-question>.md` containing: exact question, detailed answer, source files, query terms, related nodes, inbound/outbound relationships, and a focused Mermaid graph.
+5. Update the project/global indexes and any directly affected relationships.
 
-## Document Everything — The Change Log Protocol
+If the user approves a plan after the normal `/BrainDead` report, use an installed local planning skill (for example, Superpowers) when one is available; otherwise use the native format. Create `SecondaryBrain/<project>/Plan/` and save a decision-complete plan derived from the report. If the user declines, make no plan files.
 
-ALL changes MUST be documented — no exceptions. Every modification, fix, or update goes in TWO places:
+## Rules
 
-### 1. `_Changelog/` — Chronological record
-
-Every interaction creates a dated entry at `_Changelog/YYYY-MM-DD.md`:
-
-```markdown
-# YYYY-MM-DD — Change Log
-
-## Summary
-<one-line summary>
-
-## Changes
-- [{classification}] <file/module> — <what> — <why>
-
-## Decisions
-- <decision made> — <rationale>
-
-## Bug Activity
-- <bug-name> — discovered/solved — details
-
-## Next
-- <next planned action>
-```
-
-Append to today's file if it exists, create it if not.
-
-### 2. Project cluster — Semantic record
-
-Update the relevant project's node files in `Knowledge Vault/<Project>/`. Keep GLOBAL-PROJECT-MEMORY.md cluster entry and evolution timeline current.
-
-### Change types and their vault actions
-
-| Change Type | Changelog Entry | Node Update | GLOBAL Update |
-|---|---|---|---|
-| Bug fix | [{classification}] Bug — what + why | Create/update bug node | Update timeline |
-| Small change | [minor] — what | Skip | Skip |
-| New feature | [feature] — what + how | Create/update feature node | Update cluster + timeline |
-| Refactor | [major-refactor] — what + why | Update architecture node | Update timeline |
-| Q&A | [qa] — question | Create/update QA node | Add to cluster |
-| Major update | [major] — full breakdown | Full node refresh | Full refresh |
-
-## New Session Entry Point
-
-When a user starts a new session and invokes this skill:
-
-1. **Run vault auto-detection** (see Vault Auto-Detection section)
-2. **Run agent config auto-setup** (see Agent Config Auto-Setup section)
-3. **Update dependencies** — `git pull --ff-only` on obsidian-skills and graphify
-4. **Load minimal context** (reduced token):
-   ```
-   GLOBAL-PROJECT-MEMORY.md          -> read to identify project clusters
-   _Changelog/YYYY-MM-DD.md          -> most recent session
-   _Changelog/YYYY-MM-DD.md          -> second most recent
-   ```
-5. **Detect current project** from:
-   - Current working directory name -> match against `Knowledge Vault/<Project>/` folders
-   - If no match, user prompt: "Which project are you working on?"
-6. **Load only the detected project's hub node** — NOT every cluster, NOT other projects:
-   ```
-   Knowledge Vault/<Project>/<hub-node>.md  -> 10-30 lines
-   ```
-7. **Report context**:
-   ```
-   ==============================
-   Vault: {resolved_path}
-   Dependencies: obsidian-skills v{hash} ✓, graphify v{hash} ✓
-   Auto-setup: {config_file} configured ✓
-   Project: <name> (detected from <dir>)
-   Status: <active|paused|deprecated>
-   Last session: <date> — <summary>
-   Recent: <last 2 changelog entries>
-   MemoryVault: <count> entries
-   ==============================
-   ```
-8. **Confirm with user**: "Continue working on `<project>`?"
-
-## Slash Commands
-
-### `/BrainDead` — Full Pipeline
-
-```
-1. Run vault auto-detection
-2. Run agent config auto-setup
-3. Update dependencies (git pull obsidian-skills + graphify)
-4. Load minimal context (GLOBAL + changelogs + detect project)
-5. Report project state
-6. Wait for user task
-7. After task: classify changes, document in changelog + update project nodes + refresh GLOBAL + track bugs
-```
-
-### `/BrainDead <question>` — Query Mode
-
-When the user types `/BrainDead <question>`, the root SKILL.md dispatches here:
-
-```
-1. Sanitize question to filename slug
-2. Check MemoryVault/<slug>.md:
-   - If file exists -> read content, output answer, DONE
-3. Check Knowledge Vault/<Project>/ for matching Q&A nodes or related content:
-   - Search node titles for keywords
-   - If found -> create MemoryVault/<slug>.md from vault data, output answer
-4. If not found in either -> research codebase:
-   - Explore source files, grep for relevant patterns
-   - Build comprehensive answer with full details
-5. Store answer in MemoryVault/<slug>.md (use template 04-memory-vault.md)
-6. Create Knowledge Vault/<Project>/<slug>.md Q&A node (use template 03-qa-node.md)
-7. Append to _Changelog/YYYY-MM-DD.md: "[qa] <question>"
-8. Update GLOBAL-PROJECT-MEMORY.md timeline
-9. Output answer to user
-```
-
-MemoryVault is the fast cache. Knowledge Vault is the permanent graph record. Both are always updated.
-
-## Commands
-
-### `connect` (default — always-on, same as /BrainDead)
-
-**Pre-Task — before any work:**
-1. Run vault auto-detection
-2. Run agent config auto-setup
-3. Update dependencies (git pull)
-4. Load GLOBAL-PROJECT-MEMORY.md + recent changelogs + detected project's hub node
-5. Report context to user, confirm project
-
-**Post-Task — after ANY change:**
-1. Classify the change (see Change Classification table)
-2. If bug: create/update bug node (see Bug Lifecycle)
-3. Append to `_Changelog/YYYY-MM-DD.md` with what changed and why
-4. Update or add project node files under `Knowledge Vault/<Project>/` (using obsidian-skills + graphify)
-5. Refresh that project's cluster entry, dependency Mermaid graph, and evolution timeline in GLOBAL-PROJECT-MEMORY.md
-6. Mark superseded nodes as deprecated
-7. When logic repeats across projects, extract as `Ai - skills/<pattern>.md`
-
-**Tooling:** Write ALL vault files using `obsidian-skills` (correct wikilinks, callouts, embeds, properties). Extract ALL structure using `graphify` (entity resolution, graph queries, relationship docs).
-
-### `deep` — Full Ceremony
-
-Invoke for large refactors, new project bootstrapping, or periodic graph cleanup. Execute the full 10-step pipeline:
-
-1. Update nodes (use graphify to analyze structure)
-2. Update `[[wikilinks]]` (use obsidian-skills for formatting)
-3. Update Mermaid graphs (use obsidian-skills for diagrams)
-4. Re-run importance scoring
-5. Run pruning (dead nodes -> archive)
-6. Run self-healing (fix broken links, merge duplicates, resolve cycles)
-7. Run refactor engine (split/merge/extract based on graph density)
-8. Run future-architecture prediction (next-state, node map, failure prediction)
-9. Update evolution timeline
-10. Update GLOBAL-PROJECT-MEMORY.md
-
-### `handoff` — Generate Agent Handoff
-
-1. Load the current project's cluster and recent changelog
-2. Fill the handoff template (`templates/handoff.md`)
-3. Print for copy-paste to another AI agent
-
-### `status` — Vault Health Report
-
-Report:
-- Vault path (from brain-config.json, or auto-detected)
-- Detection method: cached / Obsidian config / default / created
-- WSL detection: yes/no
-- Dependencies: latest commit hashes for obsidian-skills + graphify
-- Auto-setup: which agent config files have Knowledge Vault rules
-- Number of project clusters + nodes
-- MemoryVault: entry count
-- Last 3 changelog entries
-- Stale nodes (importance < 0.15, no inbound links)
-- Bug nodes: unsolved / solving / solved counts
-- Last update timestamp
-
-### `query` — Same as `/BrainDead <question>`
-
-Run the query protocol directly without the slash command prefix.
-
-## Core Rules
-
-- Think in graphs, timelines, and future evolution
-- Optimize for scalability, modularity, and reuse
-- Document everything — the Changelog is mandatory, no exceptions
-- Classify every change — bug/feature/major/minor — no exceptions
-- Track bugs through full lifecycle — unsolved -> solving -> solved
-- Every project, module, file, and skill is a NODE in three layers:
-  1. **Logical Graph** — Obsidian `[[wikilinks]]` (use obsidian-skills)
-  2. **Visual Graph** — Mermaid diagrams (use obsidian-skills)
-  3. **Temporal Graph** — evolution timeline
-- No undocumented features — if it's not in the vault, it doesn't exist
-- Always check for updates before starting work. Stale dependencies are not acceptable.
+- The vault is permanent shared memory across agents and projects; indexes are the entry point, wikilinks are the relationship layer, and source evidence is the truth layer.
+- Do not load the whole vault for a task. Traverse from global index → project index → related notes.
+- Keep diagrams focused (maximum 15 nodes); split large diagrams by subsystem.
+- Never silently invent source evidence. Mark an inference clearly in the node.
