@@ -12,30 +12,35 @@ This is a self-contained protocol. Do not install, download, clone, pull, or del
 Resolve paths at runtime. Never write a user name, drive letter, or fixed absolute vault path into notes, templates, or instructions.
 
 1. Read `brain-config.json`; use `vaultPath` only when it exists and contains `Knowledge Vault/`.
-2. Otherwise inspect the platform's registered Obsidian vault list, then common platform vault locations, for a directory containing `Knowledge Vault/`.
-3. If none exists, create the platform default `Documents/Obsidian Vault/.obsidian/Knowledge Vault/`; under WSL, use the Windows Documents path when available.
-4. Store the resolved path only in the local runtime config.
+2. Otherwise, ask the user: "Where do you want to save your vault?"
+3. Validate that the specified directory exists on the host filesystem, handling platform-specific path structures for Linux, Windows, or WSL (e.g., converting backslashes, checking drive letters, or using WSL-to-Windows mount points like `/mnt/c/`). If the directory does not exist, notify the user and ask them to provide a valid path.
+4. Scan the validated directory to see if an existing `Knowledge Vault/` directory already exists.
+5. If an existing `Knowledge Vault/` is found, load it and immediately run **Vault Self-Healing** (see section below) before any other work. If not, create a new `Knowledge Vault/` inside the user-specified directory with the canonical layout.
+6. Store the resolved path in the local `brain-config.json` configuration so the user is not prompted repeatedly in the same environment.
 
 Ensure this layout:
 
 ```text
 Knowledge Vault/
-  SecondaryBrain/
-    GLOBAL-PROJECT-MEMORY.md
-    _Indexes/
-      global-index.md
-      components-index.md
-      projects-index.md
-    _Archive/
+  GLOBAL-PROJECT-MEMORY.md
+  _Indexes/
+    global-index.md
+    components-index.md
+    projects-index.md
+  _Archive/
+    deletions.md
+  _Changelog/
+  Projects/
     <project>/
       00-Project Overview.md
       Architecture.md
       Index.md
       Components/
+        <ComponentName>.md    ← node linked to Project node
       Facts/
+        <FACT-ID>.md          ← node linked to its Component node (not directly to Project)
       Evidence/
       Questions/
-      Plans/
       Timeline.md
       Validation/
         file-inventory.json
@@ -43,20 +48,96 @@ Knowledge Vault/
         invalidation-index.json
 ```
 
-`<project>` is the current repository directory name. `MemoryVault/` always belongs in the current project root, never in a hardcoded location. `Facts/` stores current evidence-backed knowledge only; `Plans/` stores proposals only and must never be used as architecture evidence.
+Node hierarchy: `Project → Component → Fact`. Fact nodes connect to their owning Component node; Component nodes connect to their Project node. Never link a Fact node directly to a Project node.
+
+For multi-project vaults, a central `Knowledge Vault` node connects to every Project node. Project nodes may connect to each other when sharing dependencies, integrations, or shared components. Fact nodes across projects may link to each other when they provide supporting evidence (e.g., `ProjectA/Facts/FACT-01` ↔ `ProjectB/Facts/FACT-02`).
+
+`<project>` is the current repository directory name, located inside `Projects/<project>/`. `MemoryVault/` always belongs in the current project root, never in a hardcoded location. `Facts/` (inside the project directory) stores current evidence-backed knowledge only.
+
+## Vault Self-Healing & Migration
+
+Run this protocol automatically every time an **existing** `Knowledge Vault/` is loaded. It is silent unless it finds problems; only report what was changed or needs user attention.
+
+### 1 — Scaffold Missing Folders
+
+Compare the loaded vault against the canonical layout. For every folder or file that is absent, create it silently:
+
+- `_Indexes/global-index.md`, `_Indexes/components-index.md`, `_Indexes/projects-index.md`
+- `_Archive/deletions.md`
+- `_Changelog/`
+- `GLOBAL-PROJECT-MEMORY.md` (create with empty frontmatter if missing)
+- `Projects/` (root projects folder)
+- For every project already detected in the vault: `Projects/<project>/Components/`, `Projects/<project>/Facts/`, `Projects/<project>/Evidence/`, `Projects/<project>/Questions/`, `Projects/<project>/Validation/`
+
+### 2 — Migrate Old SecondaryBrain Layout
+
+If a `SecondaryBrain/` directory is present at the vault root, perform a non-destructive migration:
+
+1. Move `SecondaryBrain/GLOBAL-PROJECT-MEMORY.md` → `Knowledge Vault/GLOBAL-PROJECT-MEMORY.md` (skip if already exists at destination).
+2. Move `SecondaryBrain/_Indexes/` → `Knowledge Vault/_Indexes/` (merge contents; do not overwrite newer files).
+3. Move `SecondaryBrain/_Archive/` → `Knowledge Vault/_Archive/` (merge).
+4. Move `SecondaryBrain/_Changelog/` → `Knowledge Vault/_Changelog/` (merge).
+5. For every `SecondaryBrain/<project>/` subdirectory: move it to `Knowledge Vault/Projects/<project>/`. Preserve all internal files.
+6. After all moves complete successfully, permanently delete the `SecondaryBrain/` directory. Log the migration in `_Changelog/` with the date and list of moved paths.
+7. Report the migration summary to chat.
+
+### 3 — Fix Broken Wikilinks
+
+After scaffolding and migration, scan every `.md` file in the vault for wikilinks and inline paths that reference old locations:
+
+- `SecondaryBrain/<project>/` → rewrite to `Projects/<project>/`
+- `SecondaryBrain/_Indexes/` → rewrite to `_Indexes/`
+- `SecondaryBrain/_Archive/` → rewrite to `_Archive/`
+- Any `[[link]]` whose target note no longer exists at the expected path: search the vault for a note with the same filename and update the link to the found path. If no match exists, mark the link with `<!-- broken-link -->` and add it to the healing report.
+- Log every rewritten link in `_Changelog/` with the file path, old link, and new link.
+
+### 4 — Reconnect Orphaned Graph Nodes
+
+Scan all Component and Fact notes for missing parent connections:
+
+- **Orphaned Fact**: a Fact note whose `component` frontmatter field is empty, missing, or points to a non-existent Component note. Attempt to infer the correct Component from the Fact's directory path (`Projects/<project>/Facts/<FACT-ID>.md` → search `Projects/<project>/Components/` for the best match by name or evidence overlap). If found, write the `[[ComponentName]]` link and update `component` in frontmatter. If not found, flag it in the healing report.
+- **Orphaned Component**: a Component note whose `project` frontmatter field is empty, missing, or points to a non-existent Project node. Infer the project from the directory path. Update frontmatter and add the `[[ProjectName]]` wikilink in the Related Nodes section.
+- **Fact directly linked to Project**: remove the direct Project wikilink from the Fact note's body and replace it with the correct Component link per the `Project → Component → Fact` hierarchy.
+- Update `dependency-graph.json` and `invalidation-index.json` with all repaired edges.
+
+### 5 — Rebuild Stale Index Entries
+
+- For every node file found in the vault, confirm it has an entry in the appropriate index (`_Indexes/projects-index.md`, `_Indexes/components-index.md`, or `_Indexes/global-index.md`). Add missing entries.
+- Remove index entries that point to files that no longer exist; record removals in `_Archive/deletions.md`.
+- Recalculate `inbound_links` and `outbound_links` counts in frontmatter for all affected nodes.
+
+### 6 — Healing Report
+
+After all steps, if any changes were made, output a concise healing report to chat covering:
+
+| Category | Count | Detail |
+|---|---|---|
+| Folders created | N | List of created paths |
+| Migration moves | N | Old path → new path |
+| Wikilinks rewritten | N | File: old → new |
+| Broken links flagged | N | File and broken target |
+| Orphaned nodes fixed | N | Node and repair action |
+| Index entries rebuilt | N | Added / removed |
+
+If nothing required healing, log only: `Vault health check passed — no issues found.`
 
 ## Start a Session — `/BrainDead`
 
-1. Resolve the vault and project directory; ensure the `Facts/`, `Evidence/`, `Plans/`, and `Validation/` directories exist.
-2. Run `scripts/reconcile_inventory.py --root <project-root> --inventory <project>/Validation/file-inventory.json --write`. Do not include `.env`, credentials, private keys, dependency/vendor directories, generated output, or binary files unless the user explicitly authorizes them.
-3. Read `global-index.md`, `projects-index.md`, the current project's `Index.md`, `00-Project Overview.md`, and the inventory summary.
-4. Parse new and hash-changed eligible files. Do not reparse an unchanged file merely because its timestamp changed. On the first reconciliation, parse all eligible files.
-5. Load `dependency-graph.json` and `invalidation-index.json`. Revalidate facts sourced by changed or removed files, then traverse only their dependent components, facts, questions, and cached answers.
-6. Reconcile architecture nodes, facts, graph edges, and indexes from the revalidated evidence. Record excluded files and the reason in the inventory; never silently treat them as validated.
-7. Reconcile project documentation against verified current architecture evidence and automatically edit stale documentation to match it.
-8. Analyze the revalidated scope for duplicate implementations, unused code/dependencies/features, likely bugs, broken configuration/references, security/reliability risks, missing tests, operational readiness, and architecture debt.
-9. Run the hygiene and security review below, without deleting files or reading `.env` files unless the user explicitly approves the relevant action.
-10. Return a chat report with fingerprint counts, invalidated facts, revalidated scope, severity, evidence paths, impact, documentation corrections, security/DevOps/quality findings, cleanup candidates, and phased recommendations. Ask whether to create a phase-by-phase implementation plan in `SecondaryBrain/<project>/Plans/`; create it only after approval.
+1. Resolve the vault and project directory (following the Dynamic Vault Resolution steps); the self-healing protocol runs automatically as part of vault resolution for any existing vault.
+2. Ensure `Projects/<project>/` exists and that `Components/`, `Facts/`, `Evidence/`, `Questions/`, and `Validation/` directories are created inside it.
+3. Run `scripts/reconcile_inventory.py --root <project-root> --inventory Projects/<project>/Validation/file-inventory.json --write`. Do not include `.env`, credentials, private keys, dependency/vendor directories, generated output, or binary files unless the user explicitly authorizes them.
+4. Read `_Indexes/global-index.md`, `_Indexes/projects-index.md`, the current project's `Projects/<project>/Index.md`, `Projects/<project>/00-Project Overview.md`, and the inventory summary.
+5. Parse new and hash-changed eligible files. Do not reparse an unchanged file merely because its timestamp changed. On the first reconciliation, parse all eligible files.
+6. Load `dependency-graph.json` and `invalidation-index.json`. Revalidate facts sourced by changed or removed files, then traverse only their dependent components, facts, questions, and cached answers.
+7. Reconcile architecture nodes, facts, graph edges, and indexes from the revalidated evidence. Record excluded files and the reason in the inventory; never silently treat them as validated.
+8. Reconcile project documentation against verified current architecture evidence and automatically edit stale documentation to match it.
+9. Analyze the revalidated scope for duplicate implementations, unused code/dependencies/features, likely bugs, broken configuration/references, security/reliability risks, missing tests, operational readiness, and architecture debt.
+10. Run the hygiene and security review below, without deleting files or reading `.env` files unless the user explicitly approves the relevant action.
+11. Return the report with fingerprint counts, invalidated facts, revalidated scope, severity, evidence paths, impact, documentation corrections, security/DevOps/quality findings, cleanup candidates, and phased recommendations. If the user wants to execute an implementation plan, analyze the size of the changes:
+    - If the plan contains heavy changes, ask permission to execute it using parallel agent subagents.
+    - If parallel subagents are approved, distribute tasks piece-by-piece across subagents. Once all tasks are complete, merge changes and run a final validation report confirming all phases are done and bugs/duplication are resolved.
+    - If the user declines parallel subagents (choosing a single agent), execute the plan phase-by-phase. After each phase, present a status report and ask the user whether to proceed to the next phase manually or automatically finish all remaining phases and output the final validation report.
+
 
 Read `reference/retrieval-validation.md` before creating or reconciling `Validation/` records, facts, or dependency edges.
 
@@ -72,9 +153,11 @@ Every project, component, module, service, infrastructure item, question, and sh
 
 - Detect components from concrete evidence, not names alone. A Docker node, for example, requires Dockerfile, Compose, container configuration, or explicit documented use.
 - Create/reuse a global component node such as `Component - Docker` when more than one active project has evidence for it.
-- Link each project's local component node to that shared node and list the project in `components-index.md`.
+- Link each project's local component node to that shared node and list the project in `_Indexes/components-index.md`.
 - Record relationship type (`uses`, `depends-on`, `implements`, `shares-component`, `documents`, `answers`) and evidence paths.
 - Do not create a cross-project link merely because two terms happen to be similar.
+- Connect Fact nodes to their owning Component node only. Connect Component nodes to their Project node. Never link a Fact node directly to a Project node.
+- For multi-project vaults, create cross-Fact links when Fact nodes from different projects provide supporting evidence for each other (e.g. `ProjectA/Facts/FACT-01` linked to `ProjectB/Facts/FACT-02` with relationship `supports`).
 
 ### Reconciliation and Self-Healing
 
@@ -89,16 +172,18 @@ On every `/BrainDead` scan:
 
 ### Facts, Confidence, and Invalidation
 
-- Store current architectural knowledge in `Facts/` using `templates/05-fact-node.md`. Every fact needs a stable `FACT-` ID, type, status, confidence, last verification date, source files, source hashes, dependencies, and invalidating files.
+- Store current architectural knowledge in `Projects/<project>/Facts/` using `templates/05-fact-node.md`. Every fact needs a stable `FACT-` ID, type, status, confidence, last verification date, source files, source hashes, dependencies, and invalidating files.
+- Each Fact node links to its owning Component node via `[[ComponentName]]`; the Component node links to its Project node. Update `dependency-graph.json` with these edges.
 - Use only `verified`, `inferred`, `assumed`, or `deprecated` as fact status. A `verified` fact requires direct current evidence. An `inferred` fact requires evidence but must name the uncertainty. An `assumed` fact is a hypothesis and cannot authorize implementation. A `deprecated` fact remains searchable as history but cannot answer current-state questions.
-- Maintain `Validation/dependency-graph.json` as the canonical machine-readable graph. Include only evidence-backed nodes and edges; label each edge's status and source files.
-- Maintain `Validation/invalidation-index.json` from source file paths to fact IDs, component IDs, question IDs, and cache entries. When a file hash changes or disappears, mark every linked record `needs_revalidation` before relying on it.
+- Maintain `Projects/<project>/Validation/dependency-graph.json` as the canonical machine-readable graph. Include only evidence-backed nodes and edges; label each edge's status and source files.
+- Maintain `Projects/<project>/Validation/invalidation-index.json` from source file paths to fact IDs, component IDs, question IDs, and cache entries. When a file hash changes or disappears, mark every linked record `needs_revalidation` before relying on it.
 - A matching source hash permits reuse only when the fact is not `deprecated` or `needs_revalidation` and all of its dependent facts are reusable. Hash equality means the file need not be reparsed; it does not upgrade an old inference to verified.
-- Keep evidence extracts and hash references in `Evidence/` when they are needed to explain a fact without reopening a large source file. Never copy secrets or `.env` content into evidence.
+- Keep evidence extracts and hash references in `Projects/<project>/Evidence/` when they are needed to explain a fact without reopening a large source file. Never copy secrets or `.env` content into evidence.
+- To minimize token consumption: load only `_Indexes/` files first; traverse to specific Project, Component, or Fact notes only when the answer cannot be found in the index. Skip all unchanged-hash files entirely.
 
 ### Plans Are Not Facts
 
-- Write proposals, migrations, task breakdowns, and future designs only in `Plans/` using `templates/implementation-plan.md`.
+- Write proposals, migrations, task breakdowns, and future designs in the agent's runtime implementation plan rather than the vault.
 - A plan may cite fact IDs, but it must not change a fact's status, sources, hashes, graph edges, or current architecture description.
 - Promote a planned statement into `Facts/` only after implementation exists and has been revalidated against current source hashes. Mark the replaced plan item as implemented and link the resulting fact ID.
 
@@ -133,7 +218,7 @@ last_reconciled: YYYY-MM-DD
 ---
 ```
 
-`Index.md` lists active project nodes and their evidence. Global indexes list projects, shared components, cross-project relations, hub nodes, and the current graph health. Keep index entries short and link to the canonical note.
+`Projects/<project>/Index.md` lists active project nodes and their evidence. Global indexes in `_Indexes/` list projects, shared components, cross-project relations, hub nodes, and the current graph health. Keep index entries short and link to the canonical note.
 
 ### Documentation and Indexing Standards
 
@@ -161,14 +246,25 @@ Use evidence-first reporting: identify the affected path, the observed condition
 2. Read the inventory, dependency graph, and invalidation index before using `MemoryVault/` or a question note. A cache hit is reusable only when its linked facts are reusable and their source hashes match the inventory.
 3. Traverse the dependency graph from relevant facts/components before reading notes. If the graph and reusable facts fully answer the question, return the answer from memory and name the fact IDs and verification date.
 4. On a miss or invalidation, inspect only changed source files and the dependency/fact closure needed to answer accurately. Mark unsupported portions as inferred or assumed rather than silently treating them as current.
-5. Write `MemoryVault/<safe-question>.md` and `Questions/<safe-question>.md` containing the exact question, detailed answer, fact IDs, source files and hashes, query terms, related nodes, validation state, and a focused Mermaid graph.
-6. Update the project/global indexes and any directly affected graph or invalidation relationships.
+5. Write `MemoryVault/<safe-question>.md` and `Projects/<project>/Questions/<safe-question>.md` containing the exact question, detailed answer, fact IDs, source files and hashes, query terms, related nodes, validation state, and a focused Mermaid graph showing `Project → Component → Fact` paths relevant to the answer.
+6. Update `_Indexes/global-index.md` and `_Indexes/projects-index.md` and any directly affected graph or invalidation relationships.
 
-If the user approves a plan after the normal `/BrainDead` report, use an installed local planning skill (for example, Superpowers) when one is available; otherwise use the native format. Create `SecondaryBrain/<project>/Plans/` and save a decision-complete plan derived from the report. If the user declines, make no plan files.
+If the user wants to execute an implementation plan after the `/BrainDead` report:
+1. Analyze the changes required. If the plan contains heavy changes, ask permission to make parallel agent subagents.
+2. If the user approves parallel agents:
+   - Segment the plan into independent task pieces.
+   - Spawn parallel subagents to complete the tasks concurrently.
+   - Upon completion of all subagent tasks, merge the results and run a comprehensive validation report confirming that all phases are complete and that bugs/duplications are fixed.
+3. If the user declines parallel agents (selecting a single agent instead), execute the plan sequentially phase-by-phase:
+   - After completing each phase, pause and present a detailed report of what was implemented.
+   - Ask the user if they wish to proceed to the next phase or immediately run through and finish all remaining phases.
+   - Once all phases are finished, output a final validation report confirming completion and verification of bug fixes/duplications.
+All implementations are executed directly in the runtime environment without creating plan markdown files in the vault.
 
 ## Rules
 
-- The vault is permanent shared memory across agents and projects; indexes are the entry point, the JSON dependency graph is the retrieval layer, wikilinks are the human navigation layer, fingerprints are the change detector, and source evidence is the truth layer.
-- Do not load the whole vault for a task. Traverse from global index → project index → related notes.
+- The vault is permanent shared memory across agents and projects; `_Indexes/` are the entry point, the JSON dependency graphs are the retrieval layer, wikilinks are the human navigation layer, fingerprints are the change detector, and source evidence is the truth layer.
+- Do not load the whole vault for a task. Traverse: `_Indexes/global-index.md` → `_Indexes/projects-index.md` → `Projects/<project>/Index.md` → relevant Component or Fact notes only.
+- Token optimization: always start from index files, skip unchanged-hash files, and load individual Fact/Component notes only when the index is insufficient to answer.
 - Keep diagrams focused (maximum 15 nodes); split large diagrams by subsystem.
 - Never silently invent source evidence. Mark an inference clearly in the node.

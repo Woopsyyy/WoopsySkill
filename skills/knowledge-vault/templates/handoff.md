@@ -2,9 +2,9 @@
 
 ## Read First
 
-1. `Knowledge Vault/SecondaryBrain/_Indexes/projects-index.md`
-2. `Knowledge Vault/SecondaryBrain/{{PROJECT_NAME}}/Index.md`
-3. `Knowledge Vault/SecondaryBrain/{{PROJECT_NAME}}/00-Project Overview.md`
+1. `Knowledge Vault/_Indexes/projects-index.md`
+2. `Knowledge Vault/Projects/{{PROJECT_NAME}}/Index.md`
+3. `Knowledge Vault/Projects/{{PROJECT_NAME}}/00-Project Overview.md`
 
 ## Current Architecture
 

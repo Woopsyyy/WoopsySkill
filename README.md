@@ -2,7 +2,7 @@
 
 BrainDead is a self-contained, portable project-memory skill. It does not use npm, npx, shell installers, or automatic agent detection.
 
-## Install with Codex
+## Install with any AI tool that has coding capabilities
 
 Ask any AI Agents directly using one of these prompts:
 
@@ -21,4 +21,4 @@ Install this skill locally in this project: https://github.com/Woopsyyy/BrainDea
 | `/BrainDead` | Scan the eligible codebase, reconcile architecture/docs, repair its active graph, and return findings and recommendations. |
 | `/BrainDead <question>` | Return a cached project answer or research it, then store the answer and linked graph context. |
 
-BrainDead maintains an indexed `Knowledge Vault/SecondaryBrain/` in a resolved Obsidian vault and a project-local `MemoryVault/`. It never downloads, clones, pulls, or installs third-party skills or graph engines while running.
+BrainDead maintains an indexed `Knowledge Vault/` in a resolved Obsidian vault and a project-local `MemoryVault/`. It never downloads, clones, pulls, or installs third-party skills or graph engines while running.

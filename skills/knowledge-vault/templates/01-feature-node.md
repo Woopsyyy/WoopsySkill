@@ -1,6 +1,7 @@
 ---
 node_type: component
 project: {{PROJECT_NAME}}
+vault_path: Projects/{{PROJECT_NAME}}/Components/{{COMPONENT_NAME}}.md
 status: active
 source_evidence: [{{SOURCE_EVIDENCE}}]
 relationships: [{{RELATIONSHIP_TYPES}}]
@@ -14,6 +15,8 @@ last_reconciled: {{DATE}}
 
 # {{COMPONENT_NAME}}
 
+> **Part of:** [[{{PROJECT_NAME}}]] → `Projects/{{PROJECT_NAME}}/Components/`
+
 {{DESCRIPTION}}
 
 ## Source Evidence
@@ -26,5 +29,6 @@ last_reconciled: {{DATE}}
 
 ```mermaid
 graph TD
-  This[[{{COMPONENT_NAME}}]] --> Related[Related component]
+  Project[[{{PROJECT_NAME}}]] --> This[[{{COMPONENT_NAME}}]]
+  This --> Facts[[Facts/]]
 ```
