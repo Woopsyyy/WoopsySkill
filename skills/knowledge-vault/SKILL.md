@@ -39,6 +39,7 @@ Knowledge Vault/
         <ComponentName>.md    ← node linked to Project node
       Facts/
         <FACT-ID>.md          ← node linked to its Component node (not directly to Project)
+      Plans/                  ← active & ongoing implementation plans
       Evidence/
       Questions/
       Timeline.md
@@ -52,7 +53,7 @@ Node hierarchy: `Project → Component → Fact`. Fact nodes connect to their ow
 
 For multi-project vaults, a central `Knowledge Vault` node connects to every Project node. Project nodes may connect to each other when sharing dependencies, integrations, or shared components. Fact nodes across projects may link to each other when they provide supporting evidence (e.g., `ProjectA/Facts/FACT-01` ↔ `ProjectB/Facts/FACT-02`).
 
-`<project>` is the current repository directory name, located inside `Projects/<project>/`. `MemoryVault/` always belongs in the current project root, never in a hardcoded location. `Facts/` (inside the project directory) stores current evidence-backed knowledge only.
+`<project>` is the current repository directory name, located inside `Projects/<project>/`. `MemoryVault/` always belongs in the current project root, never in a hardcoded location. `Facts/` (inside the project directory) stores current evidence-backed knowledge only. `Plans/` stores active implementation plans.
 
 ## Vault Self-Healing & Migration
 
@@ -67,7 +68,7 @@ Compare the loaded vault against the canonical layout. For every folder or file 
 - `_Changelog/`
 - `GLOBAL-PROJECT-MEMORY.md` (create with empty frontmatter if missing)
 - `Projects/` (root projects folder)
-- For every project already detected in the vault: `Projects/<project>/Components/`, `Projects/<project>/Facts/`, `Projects/<project>/Evidence/`, `Projects/<project>/Questions/`, `Projects/<project>/Validation/`
+- For every project already detected in the vault: `Projects/<project>/Components/`, `Projects/<project>/Facts/`, `Projects/<project>/Plans/`, `Projects/<project>/Evidence/`, `Projects/<project>/Questions/`, `Projects/<project>/Validation/`
 
 ### 2 — Migrate Old SecondaryBrain Layout
 
@@ -105,6 +106,14 @@ Scan all Component and Fact notes for missing parent connections:
 - For every node file found in the vault, confirm it has an entry in the appropriate index (`_Indexes/projects-index.md`, `_Indexes/components-index.md`, or `_Indexes/global-index.md`). Add missing entries.
 - Remove index entries that point to files that no longer exist; record removals in `_Archive/deletions.md`.
 - Recalculate `inbound_links` and `outbound_links` counts in frontmatter for all affected nodes.
+
+### 6 — 7-Day Archive TTL Cleanup
+
+- Scan `_Archive/` and `Projects/<project>/_Archive/` for `.md` implementation plans.
+- Inspect frontmatter for `expiration_date` or calculate file age from `archived_at` / file modification timestamp.
+- If `expiration_date` (or timestamp + 7 days / 604,800 seconds) is less than current ISO timestamp, automatically delete the expired markdown file.
+- Log every deleted file in `_Archive/deletions.md` with timestamp and reason: `Expired archived implementation plan (>7 days)`.
+
 
 ### 6 — Healing Report
 
@@ -249,17 +258,33 @@ Use evidence-first reporting: identify the affected path, the observed condition
 5. Write `MemoryVault/<safe-question>.md` and `Projects/<project>/Questions/<safe-question>.md` containing the exact question, detailed answer, fact IDs, source files and hashes, query terms, related nodes, validation state, and a focused Mermaid graph showing `Project → Component → Fact` paths relevant to the answer.
 6. Update `_Indexes/global-index.md` and `_Indexes/projects-index.md` and any directly affected graph or invalidation relationships.
 
-If the user wants to execute an implementation plan after the `/BrainDead` report:
-1. Analyze the changes required. If the plan contains heavy changes, ask permission to make parallel agent subagents.
-2. If the user approves parallel agents:
-   - Segment the plan into independent task pieces.
-   - Spawn parallel subagents to complete the tasks concurrently.
-   - Upon completion of all subagent tasks, merge the results and run a comprehensive validation report confirming that all phases are complete and that bugs/duplications are fixed.
-3. If the user declines parallel agents (selecting a single agent instead), execute the plan sequentially phase-by-phase:
-   - After completing each phase, pause and present a detailed report of what was implemented.
-   - Ask the user if they wish to proceed to the next phase or immediately run through and finish all remaining phases.
-   - Once all phases are finished, output a final validation report confirming completion and verification of bug fixes/duplications.
-All implementations are executed directly in the runtime environment without creating plan markdown files in the vault.
+## Interactive Planning & Real-Time Task Execution
+
+If an implementation plan is to be generated after `/BrainDead` or during planning mode:
+1. **Interactive Feedback Loop**: Ask multiple detailed questions and suggestions regarding best practices, component replacements, file placements, and duplicate function removals.
+2. **User Review Loop**: Draft a phase-by-phase, task-by-task plan and prompt with `[1] Yes - implement it` and `[2] Add custom feedback/opinions`. Re-investigate additions and update the plan draft until explicit user agreement.
+3. **Plan Markdown Persistence & `handoff_state`**: Save the finalized plan to `Projects/<project>/Plans/plan-<timestamp>.md`. Include top-level `handoff_state` frontmatter:
+   ```yaml
+   handoff_state:
+     current_phase: 1
+     current_task_id: "Task 1"
+     current_step: "Step 1: Write failing test"
+     active_files: ["src/services/inventory.ts:45-70"]
+     last_verified_command: "pytest tests/test_inventory.py::test_stock -v"
+   ```
+4. **Immediate Per-Task Persistence & 3-Bullet Execution Output**:
+   - Mark every task with checkboxes: `- [x] finish`, `- [/] ongoing`, `- [ ] pending`.
+   - Set task status to `- [/] ongoing` when started, and **immediately edit the `.md` file to `- [x] finish` and update `handoff_state` as each step completes**.
+   - Keep execution outputs strictly concise using 3 bullets (`Status`, `Plan Edit`, `Action`) to prevent conversational token bloat.
+5. **Fast Cross-Agent Plan Resume & Halfway Recovery (`/BrainDead continue [--fast]`)**:
+   - In fast mode (`--fast` / default), read ONLY the 6-line `handoff_state` frontmatter block to know exact position with near-zero initial token usage (~150 tokens).
+   - Execute `git diff --stat` (1 lightweight command) to confirm working tree state.
+   - Inspect the task specified in `current_task_id` and any task left `- [/] ongoing`. Using targeted line-range viewing (e.g. `view_file` on `path/file.ts:40-65`), complete/repair any halfway implementation, run verification tests, update status to `- [x] finish`, and proceed sequentially until 100% complete.
+
+
+6. **Phase Completion Gate & Reporting**: Output a full Phase Completion Report (completed tasks, fixed bugs, resolved duplication) after each phase and request user confirmation before proceeding.
+7. **Archive Transfer & 7-Day TTL**: Upon completion of all phases, transfer the plan `.md` file to `Knowledge Vault/_Archive/` with frontmatter `archived_at` and `expiration_date` (+7 days). Self-healing automatically purges files older than 7 days.
+
 
 ## Rules
 
