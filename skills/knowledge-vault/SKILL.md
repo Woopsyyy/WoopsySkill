@@ -1,11 +1,11 @@
 ---
 name: knowledge-vault
-description: "BrainDead's native portable knowledge vault: indexed project memory, self-healing architecture graph, and MemoryVault Q&A."
+description: "BrainDead's native portable knowledge vault: indexed project memory, self-healing architecture graph, Graphify secondary mapping engine, and MemoryVault Q&A."
 ---
 
 # Knowledge Vault — Native BrainDead Protocol
 
-This is a self-contained protocol. Do not install, download, clone, pull, or delegate to external Obsidian or graph skills. Write notes using `reference/obsidian-markdown.md` and maintain the graph with the rules below.
+This is a self-contained protocol. Graphify Python scripts are bundled at `Knowledge Vault/Graphify/` and called locally — never installed globally. Write notes using `reference/obsidian-markdown.md` and maintain the graph with the rules below.
 
 ## Dynamic Vault Resolution
 
@@ -22,6 +22,26 @@ Ensure this layout:
 
 ```text
 Knowledge Vault/
+  Graphify/                     ← [ENGINE] Graphify Python package scripts (bundled)
+    __init__.py
+    analyze.py
+    build.py
+    cache.py
+    cluster.py
+    detect.py
+    export.py
+    extract.py
+    hooks.py
+    ingest.py
+    manifest.py
+    report.py
+    security.py
+    validate.py
+    watch.py
+    wiki.py
+  .graphify-tmp/                ← [HIDDEN] temp + cache dir; never indexed or synced
+    <project>/
+      cache/                    ← SHA256 cache; survives across runs
   GLOBAL-PROJECT-MEMORY.md
   _Indexes/
     global-index.md
@@ -35,17 +55,19 @@ Knowledge Vault/
       00-Project Overview.md
       Architecture.md
       Index.md
+      Graph/                    ← [NEW] Graphify migration outputs
+        GRAPH_REPORT.md         ← god nodes, surprising connections, community clusters
       Components/
-        <ComponentName>.md    ← node linked to Project node
+        <ComponentName>.md      ← node linked to Project node; Graphify obsidian/ notes merge here
       Facts/
-        <FACT-ID>.md          ← node linked to its Component node (not directly to Project)
-      Plans/                  ← active & ongoing implementation plans
+        <FACT-ID>.md            ← node linked to its Component node (not directly to Project)
+      Plans/                    ← active & ongoing implementation plans
       Evidence/
       Questions/
       Timeline.md
       Validation/
         file-inventory.json
-        dependency-graph.json
+        dependency-graph.json   ← enriched: native BrainDead + Graphify-sourced edges
         invalidation-index.json
 ```
 
@@ -63,12 +85,14 @@ Run this protocol automatically every time an **existing** `Knowledge Vault/` is
 
 Compare the loaded vault against the canonical layout. For every folder or file that is absent, create it silently:
 
+- `Graphify/` — if absent or any core script is missing (`detect.py`, `extract.py`, `analyze.py`, `build.py`, `cache.py`, `cluster.py`, `report.py`, `ingest.py`, `validate.py`, `__init__.py`): download the `graphify/` Python package from `https://github.com/Graphify-Labs/graphify` into `Knowledge Vault/Graphify/`. Log the download in `_Changelog/`.
+- `.graphify-tmp/` — create if absent. **Never delete this directory during healing** — it contains the Graphify extraction cache. Never index its contents as vault nodes.
 - `_Indexes/global-index.md`, `_Indexes/components-index.md`, `_Indexes/projects-index.md`
 - `_Archive/deletions.md`
 - `_Changelog/`
 - `GLOBAL-PROJECT-MEMORY.md` (create with empty frontmatter if missing)
 - `Projects/` (root projects folder)
-- For every project already detected in the vault: `Projects/<project>/Components/`, `Projects/<project>/Facts/`, `Projects/<project>/Plans/`, `Projects/<project>/Evidence/`, `Projects/<project>/Questions/`, `Projects/<project>/Validation/`
+- For every project already detected in the vault: `Projects/<project>/Components/`, `Projects/<project>/Facts/`, `Projects/<project>/Plans/`, `Projects/<project>/Evidence/`, `Projects/<project>/Questions/`, `Projects/<project>/Validation/`, `Projects/<project>/Graph/`
 
 ### 2 — Migrate Old SecondaryBrain Layout
 
@@ -149,9 +173,54 @@ If nothing required healing, log only: `Vault health check passed — no issues 
 
 
 Read `reference/retrieval-validation.md` before creating or reconciling `Validation/` records, facts, or dependency edges.
+Read `reference/graphify-integration.md` before executing any Graphify pre-scan, merge, or query-traversal step.
+
+## Graphify Merge Protocol
+
+This protocol runs during the `/BrainDead` pre-scan after Graphify finishes extraction. Execute via `scripts/merge_graphify.py`.
+
+### Input
+- `GRAPHIFY_TMP/<project>/graph.json` — Graphify's extracted knowledge graph
+- `Projects/<project>/Validation/dependency-graph.json` — BrainDead's existing graph
+
+### Node Merge Rules
+1. For each Graphify node: check if a node with the same ID or name already exists in `dependency-graph.json`.
+2. If it exists — **BrainDead node wins**: skip import, do not overwrite `status`, `confidence`, `last_reconciled`, or `source_evidence` fields.
+3. If it does not exist — import the node with these mapped fields:
+   - `node_type: component` (default until a native BrainDead scan verifies it)
+   - `status: active`
+   - `source_evidence:` from Graphify's `source_file`
+   - `graphify_source: true`
+   - `last_reconciled:` current ISO timestamp
+
+### Edge Merge Rules
+1. Import all Graphify edges not already present.
+2. Tag every imported edge: `"graphify_source": true`.
+3. Map Graphify confidence to BrainDead status:
+   | Graphify | BrainDead fact status |
+   |---|---|
+   | `EXTRACTED` | `verified` |
+   | `INFERRED` | `inferred` |
+   | `AMBIGUOUS` | `assumed` |
+4. Preserve Graphify `confidence_score` as `weight` on the edge.
+
+### Obsidian Note Merge
+- For each note in Graphify's `obsidian/` output:
+  - If `Projects/<project>/Components/<name>.md` already exists — skip.
+  - If it does not exist — copy the note into `Components/` and add a `graphify_source: true` frontmatter field.
+
+### Hash Registration
+- Register every merged Graphify node's `source_file` in `invalidation-index.json` with the current file hash.
+- On future `/BrainDead` runs, if a source file hash changes: mark all Graphify-sourced edges that reference it as `needs_revalidation`.
+
+### Output
+- Updated `dependency-graph.json`
+- Updated `invalidation-index.json`
+- Print: `Graphify merge: +N nodes, +M edges imported. K nodes skipped (BrainDead-native). P edges marked needs_revalidation.`
+
+---
 
 ## Native Graph Model
-
 Every project, component, module, service, infrastructure item, question, and shared technology is a node. A relationship must be represented in all three forms:
 
 1. Logical graph: `[[Note Name]]` in the related notes.
@@ -251,12 +320,54 @@ Use evidence-first reporting: identify the affected path, the observed condition
 
 ## Query Mode — `/BrainDead <question>`
 
-1. Normalize only filesystem-invalid characters in the question for the cache filename; preserve the exact question in frontmatter and the heading.
-2. Read the inventory, dependency graph, and invalidation index before using `MemoryVault/` or a question note. A cache hit is reusable only when its linked facts are reusable and their source hashes match the inventory.
-3. Traverse the dependency graph from relevant facts/components before reading notes. If the graph and reusable facts fully answer the question, return the answer from memory and name the fact IDs and verification date.
-4. On a miss or invalidation, inspect only changed source files and the dependency/fact closure needed to answer accurately. Mark unsupported portions as inferred or assumed rather than silently treating them as current.
-5. Write `MemoryVault/<safe-question>.md` and `Projects/<project>/Questions/<safe-question>.md` containing the exact question, detailed answer, fact IDs, source files and hashes, query terms, related nodes, validation state, and a focused Mermaid graph showing `Project → Component → Fact` paths relevant to the answer.
-6. Update `_Indexes/global-index.md` and `_Indexes/projects-index.md` and any directly affected graph or invalidation relationships.
+### Layer 1 — BrainDead Vault Cache
+1. Normalize filesystem-invalid characters in the question for the cache filename; preserve the exact question in frontmatter and the heading.
+2. Read the inventory, dependency graph, and invalidation index. A cache hit in `MemoryVault/` is reusable only when its linked facts are reusable and their source hashes match the inventory.
+3. If cache is valid: use it as the base answer and proceed to Layer 2 to enrich it.
+4. If cache is invalid or absent: proceed directly to Layer 2.
+
+### Layer 2 — Graphify Graph Traversal
+5. Load `dependency-graph.json` (contains both native BrainDead facts and Graphify-sourced edges, tagged `graphify_source: true`).
+6. Execute graph traversal from nodes most semantically related to the question:
+   - **BFS** (default): broad context — finds all related components within N hops.
+   - **DFS** (when question asks "how does X reach Y" or traces a specific path): follow the deepest chain first.
+7. Load `Projects/<project>/Graph/GRAPH_REPORT.md`. Scan for any god nodes, community clusters, or surprising connections related to the question topic. Surface any that are relevant.
+8. Cross-reference with BrainDead `Facts/` notes for any fact whose `source_evidence` overlaps with Graphify-sourced nodes in the traversal result.
+9. On a cache miss or invalidation: inspect only changed source files and the dependency/fact closure. Use Graphify-sourced edges to discover related components that native index traversal alone would miss. Mark unsupported portions as `inferred` or `assumed`.
+
+### Full Evidence-Backed Answer Report (always produced)
+10. Compose and return the answer in this format:
+
+```markdown
+## Answer
+<Direct answer with confidence: verified / inferred / assumed>
+
+## Supporting Evidence
+| Fact ID | Component | Source File | Lines | Confidence |
+|---------|-----------|-------------|-------|------------|
+| FACT-001 | AuthService | src/auth/service.ts | L45-L70 | verified |
+| (graphify) | UserModule | src/user/module.ts | L12-L30 | inferred |
+
+## File References
+- `src/auth/service.ts:L45-L70` — <why this file supports the answer>
+- `src/user/module.ts:L12-L30` — <why this file supports the answer>
+
+## Graph Path
+```mermaid
+graph LR
+  Project --> Component --> FACT-001
+  Component --> RelatedComponent
+```
+
+## Graphify Cross-Connections
+<Any Graphify-discovered edges that strengthen or qualify the answer>
+
+## Caveats
+<Any portions that are inferred or assumed rather than verified>
+```
+
+11. Save to `MemoryVault/<safe-question>.md` and `Projects/<project>/Questions/<safe-question>.md` containing: exact question, full report, fact IDs, source files + hashes, related nodes, Graphify edges used, validation state, and focused Mermaid graph.
+12. Update `_Indexes/global-index.md` and `_Indexes/projects-index.md` and all directly affected graph or invalidation relationships.
 
 ## Interactive Planning & Real-Time Task Execution
 
